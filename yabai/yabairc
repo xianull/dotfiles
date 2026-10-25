@@ -81,6 +81,10 @@ yabai -m rule --add app="^(朋友圈|小程序)$" manage=off
 yabai -m rule --remove "ghostty-float" 2>/dev/null || true
 yabai -m rule --add label="ghostty-float" app="^Ghostty$" manage=off
 
+# Rex (Beta) 同理，自己管窗格和标签，不进 bsp 树。
+yabai -m rule --remove "rex-float" 2>/dev/null || true
+yabai -m rule --add label="rex-float" app="^Rex( Beta)?$" manage=off
+
 # ---------------------------------------------------------------------------
 # Space assignments (still apply to floating apps — moves them to a space)
 # ---------------------------------------------------------------------------

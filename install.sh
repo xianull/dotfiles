@@ -80,6 +80,9 @@ link raycast                         "$HOME/.config/raycast"
 link spicetify                       "$HOME/.config/spicetify"
 # herdr: 只链配置，session / 日志留在本机
 link herdr/config.toml               "$HOME/.config/herdr/config.toml"
+# rex: 设置在 defaults 里，没有文件可链，用脚本写入
+link rex/init.lua                    "$HOME/.config/rex/init.lua"
+bash "$DOTFILES/rex/settings.sh"
 # pi agent settings + 插件清单（auth.json / models.json / sessions / Otty extensions 留在本机）
 link pi/settings.json                "$HOME/.pi/agent/settings.json"
 link pi/npm/package.json             "$HOME/.pi/agent/npm/package.json"
