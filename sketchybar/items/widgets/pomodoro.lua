@@ -208,15 +208,17 @@ local hide_idle_time = (settings.pomodoro or {}).hide_idle_time
 -- Time label (rightmost) — wide enough for "MM:SS" with Maple Mono CN
 M.time = sbar.add("item", "widgets.pomodoro.time", {
   position = "right",
+  padding_left = 0,
+  padding_right = 4, -- 空闲时数字隐藏、圆环在最右；4 让两种状态离胶囊右缘都是 11
   icon = { drawing = false },
   label = {
     string = format_time(work_duration),
     font = { family = settings.font.numbers, size = 12.0 },
     color = colors.grey,
-    width = 52,
+    width = 48,
     align = "right",
     padding_left = 4,
-    padding_right = 10,
+    padding_right = 7,
   },
   update_freq = 1,
   -- bar 被 shift+alt+space 藏起来时也要走秒：默认 when_shown 会停 routine，到点没人结算，

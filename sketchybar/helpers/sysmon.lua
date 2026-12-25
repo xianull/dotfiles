@@ -28,11 +28,11 @@ function M.graph(name, icon, extra)
     icon = { string = icon, color = colors.grey, font = extra and extra.icon_font or { size = 14.0 } },
     label = {
       string = "--%",
-      font = { family = settings.font.numbers, size = 11.0 },
+      font = { family = settings.font.numbers, size = 12.0 },
       align = "right",
       padding_left = 4,
       padding_right = 0,
-      width = 30, -- 定宽右对齐：数字位数变化时整组不抖；够放 "100%"
+      width = 33, -- 定宽右对齐：数字位数变化时整组不抖；够放 "100%"
     },
     padding_right = settings.paddings + 6,
   }

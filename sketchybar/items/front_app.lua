@@ -50,7 +50,7 @@ local stack = sbar.add("item", "front_app.stack", {
 -- 栏只在主屏（bar.lua），不再跟 active 屏：焦点在副屏时名字也留在主屏栏上
 front_app = sbar.add("item", "front_app", {
   padding_left = 8,
-  padding_right = 10,
+  padding_right = 7,
   icon = {
     font = "sketchybar-app-font:Regular:15.0",
     string = app_icons["Default"],

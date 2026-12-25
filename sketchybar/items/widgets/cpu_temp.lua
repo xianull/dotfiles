@@ -6,6 +6,7 @@ local sysmon = require("helpers.sysmon")
 
 local cpu_temp = sbar.add("item", "widgets.cpu_temp", {
   position = "right",
+  padding_right = 11,
   drawing = island.expanded,
   icon = {
     string = icons.temperature._0,
@@ -16,11 +17,11 @@ local cpu_temp = sbar.add("item", "widgets.cpu_temp", {
   },
   label = {
     string = "--°",
-    font = { family = settings.font.numbers, size = 11.0 },
+    font = { family = settings.font.numbers, size = 12.0 },
     color = colors.white,
-    width = 32,
+    width = 32, -- 够放 "100°"
     align = "right",
-    padding_right = 4,
+    padding_right = 0,
   },
 })
 

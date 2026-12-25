@@ -69,7 +69,7 @@ local toggle = sbar.add("item", "widgets.sys_toggle", {
     string = island.expanded and icons.chevron.right or icons.chevron.left,
     font = { size = 12.0 },
     color = colors.grey,
-    padding_left = 8,
+    padding_left = 4,
     padding_right = 8,
   },
   label = { drawing = false },

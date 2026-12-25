@@ -13,28 +13,16 @@ colors.bg1 = colors.bg3
 -- 主题的灰 / 红 / 橙是按深底配的，放到提亮后的胶囊上看不清（Nord、Dracula 等 6 个主题的灰和 bg3 是同一个颜色，
 -- 图标直接消失）。对比度不够的才调、只调到刚好够：强调色往纯白 / 纯黑挪（色相不变），灰往文字色挪。
 -- 所有主题一起验：lua helpers/test_zen_contrast.lua
-local function rgb(c) return (c >> 16) & 0xff, (c >> 8) & 0xff, c & 0xff end
-local function lum(c) -- WCAG 相对亮度
-  local function lin(v)
-    v = v / 255
-    return v <= 0.04045 and v / 12.92 or ((v + 0.055) / 1.055) ^ 2.4
-  end
-  local r, g, b = rgb(c)
-  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
-end
-local pill = lum(colors.bg1)
+local cs = require("helpers.color_schemes")
+local pill = colors.bg1
 local function readable(color, toward, min)
-  local r, g, b = rgb(color)
-  local tr, tg, tb = rgb(toward)
   for step = 0, 20 do
-    local function m(a, z) return math.floor(a + (z - a) * step / 20 + 0.5) end
-    local c = 0xff000000 | (m(r, tr) << 16) | (m(g, tg) << 8) | m(b, tb)
-    local l = lum(c)
-    if (math.max(l, pill) + 0.05) / (math.min(l, pill) + 0.05) >= min then return c end
+    local c = cs.mix(color, toward, step / 20)
+    if cs.contrast(c, pill) >= min then return c end
   end
   return 0xff000000 | toward
 end
-local extreme = lum(colors.white) > pill and 0xffffff or 0x000000
+local extreme = cs.lum(colors.white) > cs.lum(pill) and 0xffffff or 0x000000 -- 跟着主题文字本来的亮暗走
 colors.white = readable(colors.white, extreme, 4)
 colors.grey = readable(colors.grey, colors.white, 3)
 for _, k in ipairs({ "red", "orange", "yellow", "green", "blue", "cyan", "magenta" }) do

@@ -2,7 +2,8 @@
 -- 用法：lua ~/dotfiles/sketchybar/helpers/test_zen_contrast.lua
 local root = arg[0]:match("^(.*)/helpers/[^/]+$") or "."
 package.path = root .. "/?.lua;" .. package.path
-local schemes = require("helpers.color_schemes").schemes
+local cs = require("helpers.color_schemes")
+local schemes = cs.schemes
 
 local function lum(c)
   local l = 0
@@ -26,8 +27,10 @@ local function over(top, bottom, alpha)
 end
 assert(math.abs(ratio(0xffffffff, 0xff000000) - 21) < 0.01) -- 已知值：白对黑 = 21
 
--- 跟壁纸取色的主题是运行时算的，这里放一组真实值（2026-12 的蓝灰壁纸）
-schemes.wallpaper_sample = setmetatable({ bg2 = 0xff343c62, bg3 = 0xff51536c }, { __index = schemes.gruvbox_material })
+-- 跟壁纸取色的主题是运行时算的：拿几种壁纸色代进去（深蓝灰、黑、白、几档中灰、饱和红 / 绿）
+for _, top in ipairs({ 0xff343c62, 0xff000000, 0xffffffff, 0xff707070, 0xff767676, 0xff808080, 0xff959595, 0xffb03020, 0xff30c050 }) do
+  schemes[string.format("wallpaper_%06x", top & 0xffffff)] = cs.wallpaper_palette(top)
+end
 
 local MIN = { white = 4, grey = 3, red = 3, orange = 3, yellow = 3, green = 3, blue = 3, cyan = 3, magenta = 3 }
 local n, bad = 0, 0

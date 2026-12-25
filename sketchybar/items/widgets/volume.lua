@@ -144,6 +144,8 @@ end
 local volume_slider = sbar.add("slider", slider_width, {
   display = 1,
   position = "right",
+  padding_left = 0, -- 收起时宽 0：留着默认的 5+5 会在音量和电量之间撑出一截空白
+  padding_right = 0,
   slider = {
     highlight_color = colors.blue,
     width = 0,
@@ -166,7 +168,7 @@ local volume_slider = sbar.add("slider", slider_width, {
 local volume_icon = sbar.add("item", "widgets.volume_icon", {
   display = 1,
   position = "right",
-  padding_left = 10,
+  padding_left = 7,
   padding_right = 0,
   icon = {
     string = icons.volume._100,

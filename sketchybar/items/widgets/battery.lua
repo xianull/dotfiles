@@ -11,6 +11,7 @@ local battery = sbar.add("item", "widgets.battery", {
     }
   },
   label = { font = { family = settings.font.numbers, size = 12.0 } },
+  padding_right = 8,
   update_freq = 180,
   popup = { align = "center", height = 24 }
 })
@@ -47,7 +48,7 @@ battery:subscribe({"routine", "power_source_change", "system_woke"}, function()
       label = charge .. "%"
     end
 
-    local color = colors.green
+    local color = colors.white -- 平时用前景色，电量低才变橙 / 红（和系统岛同一套规则）
     local charging, _, _ = batt_info:find("AC Power")
 
     if charging then

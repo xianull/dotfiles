@@ -291,6 +291,8 @@ local ICON_PAD = GAUGE and 6 or 8
 -- 所以右侧留白用 tail 占位 item，左侧 icon 自带 8pt padding，inset 只补 4。
 local MINI_W, MINI_H = 42, 12 -- 与 ai_usage.py 的 MINI_W / MINI_H 一致
 local INSET_LEFT = GAUGE and 6 or 12
+local ICON_W = GAUGE and ICON_PX + 6 or ICON_PX -- 仪表紧跟图标：两边各让 3pt，不然图标和仪表贴在一起
+local GROUP_GAP = 6 -- 仪表模式下各家之间再隔开，看得出哪条仪表是谁的
 local INSET_RIGHT = 18
 local MID_GAP = 6
 -- Maple Mono 12 下 "100%" 大约 36–40pt，30pt 会被胶囊圆角裁掉
@@ -299,7 +301,7 @@ local PCT_W = 44
 -- 最先添加 → position=right 下位于最右
 local tail = GAUGE and sbar.add("item", "widgets.ai_usage.tail", {
   position = "right",
-  width = 8,
+  width = 11,
   padding_left = 0,
   padding_right = 0,
   icon = { drawing = false },
@@ -314,12 +316,12 @@ for idx = #ORDER, 1, -1 do
   local item = sbar.add("item", spec.name, {
     position = "right",
     padding_left = 0,
-    padding_right = 0,
+    padding_right = (GAUGE and not is_right) and GROUP_GAP or 0,
     y_offset = 0,
     icon = {
       string = " ",
       drawing = true,
-      width = ICON_PX,
+      width = ICON_W,
       align = "center",
       padding_left = ICON_PAD,
       padding_right = ICON_PAD,

@@ -790,10 +790,54 @@ local function get_current_scheme()
   return "gruvbox_material"
 end
 
--- Wallpaper：栏底 / 胶囊跟主屏壁纸最上面那条的颜色走，深浅也按它定；
--- 文字和强调色借 Gruvbox Material（壁纸亮就用 Light 版）。换壁纸后 apple.lua 里的 watcher 会重载。
+-- Wallpaper：栏底 / 胶囊跟主屏壁纸最上面那条的颜色走，深浅也按它定；文字是带一点壁纸色调的近白（亮壁纸则近黑），
+-- 只有红 / 橙 / 蓝这些强调色借 Gruvbox Material。换壁纸后 apple.lua 里的 watcher 会重载。
 local WALLPAPER_HELPER = (os.getenv("CONFIG_DIR") or (os.getenv("HOME") .. "/.config/sketchybar"))
   .. "/helpers/wallpaper_color/bin/wallpaper_color"
+
+local function mix(a, b, t)
+  local out = 0xff
+  for shift = 16, 0, -8 do
+    local x, y = (a >> shift) & 0xff, (b >> shift) & 0xff
+    out = (out << 8) | math.floor(x + (y - x) * t + 0.5)
+  end
+  return out
+end
+
+-- WCAG 对比度（1–21）；layouts/zen.lua 也用
+local function lum(c)
+  local l = 0
+  for i, w in ipairs({ 0.2126, 0.7152, 0.0722 }) do
+    local v = ((c >> (24 - 8 * i)) & 0xff) / 255
+    l = l + w * (v <= 0.04045 and v / 12.92 or ((v + 0.055) / 1.055) ^ 2.4)
+  end
+  return l
+end
+local function contrast(a, b)
+  a, b = lum(a), lum(b)
+  return (math.max(a, b) + 0.05) / (math.min(a, b) + 0.05)
+end
+
+-- 从一个壁纸色推出整套颜色（纯函数，helpers/test_zen_contrast.lua 用它验各种壁纸）
+local function wallpaper_palette(top)
+  local light = contrast(top, 0x000000) > contrast(top, 0xffffff) -- 黑字更清楚就算亮壁纸
+  local text, opposite = 0xffffff, 0x000000
+  if light then text, opposite = opposite, text end
+  local s = {}
+  for k, v in pairs(light and schemes.gruvbox_material_light or schemes.gruvbox_material) do s[k] = v end
+  -- 原来文字也借 Gruvbox 的米黄，压在蓝灰的壁纸色上发浑
+  s.white = mix(top, text, 0.9)
+  s.grey = mix(top, s.white, 0.55)
+  s.name, s.light = "Wallpaper", light
+  s.bg2 = top                    -- zen 的栏底
+  s.bg1 = mix(top, s.white, 0.10) -- islands 的玻璃胶囊
+  s.bg3 = mix(top, s.white, 0.14) -- zen 的胶囊
+  if contrast(s.white, s.bg3) < 4.5 then -- 中间调壁纸：胶囊再往文字色靠就看不清了，改往反方向走
+    s.bg3 = mix(top, opposite, 0.14)
+  end
+  s.popup = { bg = (top & 0x00ffffff) | 0xee000000, border = s.bg3 }
+  return s
+end
 
 local function wallpaper_scheme()
   local p = io.popen(WALLPAPER_HELPER .. " 2>/dev/null")
@@ -805,23 +849,8 @@ local function wallpaper_scheme()
     print("[sketchybar] 壁纸取色失败（" .. WALLPAPER_HELPER .. "），先用 Gruvbox Material")
     return schemes.gruvbox_material
   end
-  local r, g, b = (top >> 16) & 0xff, (top >> 8) & 0xff, top & 0xff
-  -- ponytail: 亮暗只看感知亮度过不过 150，中间调的壁纸可能判得不理想
-  local light = 0.299 * r + 0.587 * g + 0.114 * b > 150
-  local base = light and schemes.gruvbox_material_light or schemes.gruvbox_material
-  -- 从壁纸色往文字色挪 t，挪得越多和栏底差得越开
-  local function toward_text(t)
-    local tr, tg, tb = (base.white >> 16) & 0xff, (base.white >> 8) & 0xff, base.white & 0xff
-    local function m(a, c) return math.floor(a + (c - a) * t + 0.5) end
-    return 0xff000000 | (m(r, tr) << 16) | (m(g, tg) << 8) | m(b, tb)
-  end
-  local s = {}
-  for k, v in pairs(base) do s[k] = v end
-  s.name, s.light, s.wallpaper_key = "Wallpaper", light, key
-  s.bg2 = top               -- zen 的栏底
-  s.bg1 = toward_text(0.10) -- islands 的玻璃胶囊
-  s.bg3 = toward_text(0.18) -- zen 的胶囊
-  s.popup = { bg = (top & 0x00ffffff) | 0xee000000, border = s.bg3 }
+  local s = wallpaper_palette(top)
+  s.wallpaper_key = key
   return s
 end
 
@@ -869,6 +898,10 @@ end
 return {
   WALLPAPER_HELPER = WALLPAPER_HELPER,
   schemes = schemes,
+  wallpaper_palette = wallpaper_palette,
+  mix = mix,
+  lum = lum,
+  contrast = contrast,
   get_scheme_names = get_scheme_names,
   get_current_scheme = get_current_scheme,
   save_current_scheme = save_current_scheme,

@@ -7,6 +7,7 @@ local M = {}
 
 M.qq = sbar.add("item", "widgets.qq", {
 	position = "right",
+	padding_right = 7,
 	icon = {
 		string = icons.qq,
 		font = { family = settings.font.icons, size = 16.0 }, -- Nerd 字形：写死字体，别靠系统回退（装了别的 NF 会被换成小图标）
@@ -16,9 +17,10 @@ M.qq = sbar.add("item", "widgets.qq", {
 
 M.wechat = sbar.add("item", "widgets.wechat", {
 	position = "right",
+	padding_left = 9,
 	icon = {
 		string = icons.wechat,
-		font = { family = settings.font.icons, size = 19.0 },
+		font = { family = settings.font.icons, size = 18.0 }, -- 字形比 QQ 矮，大两号看着才一样大
 	},
 	label = { font = { family = settings.font.numbers }, drawing = false },
 	update_freq = 5, -- 微信和 QQ 的角标都在它的 routine 里一起查

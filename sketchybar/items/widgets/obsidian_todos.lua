@@ -44,7 +44,7 @@ M.todo = sbar.add("item", "widgets.obsidian_todos", {
     string = icons.clipboard or "􀉄",
     font = { size = 14.0 },
     color = colors.blue or colors.white,
-    padding_left = 8,
+    padding_left = 5,
     padding_right = 2,
   },
   label = {
