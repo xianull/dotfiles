@@ -2,7 +2,7 @@ local icons = require("icons")
 local island = require("items.widgets.sys_island")
 local sysmon = require("helpers.sysmon")
 
-local cpu = sysmon.graph("widgets.cpu", icons.cpu, { drawing = island.expanded })
+local cpu = sysmon.graph("widgets.cpu", icons.cpu, { drawing = island.expanded, curve = true })
 
 -- 数据来自 sys_load（见 helpers/sysmon.lua 的 watch）；还有 env.user_load / env.sys_load
 sysmon.watch(cpu, function(env)

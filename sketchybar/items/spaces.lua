@@ -52,8 +52,7 @@ for i = 1, MAX_SPACES, 1 do
       border_width = 0,
       height = 22,
       corner_radius = pill_r,
-    },
-    popup = { background = { border_width = 0, corner_radius = cap.corner_radius or 12 } }
+    }
   })
 
   spaces[i] = space

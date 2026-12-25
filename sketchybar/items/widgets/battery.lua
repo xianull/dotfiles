@@ -19,7 +19,7 @@ local battery = sbar.add("item", "widgets.battery", {
 local remaining_time = sbar.add("item", {
   position = "popup." .. battery.name,
   icon = {
-    string = "Remaining",
+    string = "剩余时间",
     color = colors.grey,
     font = { size = 11.0 },
     width = 80,
@@ -94,7 +94,7 @@ battery:subscribe("mouse.clicked", function(env)
     sbar.exec("pmset -g batt", function(batt_info)
       batt_info = coerce.text(batt_info)
       local found, _, remaining = batt_info:find(" (%d+:%d+) remaining")
-      local label = found and remaining .. "h" or "No estimate"
+      local label = found and remaining or "暂无估算"
       remaining_time:set( { label = label })
     end)
   end

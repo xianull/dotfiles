@@ -357,13 +357,13 @@ local function ctl(args, after)
 end
 
 local function notify_phase()
-  local title, msg = "Pomodoro", "Back to work!"
+  local title, msg = "番茄钟", "休息结束，继续专注"
   if state.mode == "idle" then
-    title, msg = "Focus", "Session complete"
+    title, msg = "专注", "本次专注已完成"
   elseif state.is_long_break then
-    msg = "Long break! You earned it."
+    msg = "长休息时间到，好好歇会儿"
   elseif state.is_break then
-    msg = "Time for a break!"
+    msg = "休息一下"
   end
   sbar.exec(string.format(
     [[osascript -e 'display notification "%s" with title "%s" sound name "Glass"']],

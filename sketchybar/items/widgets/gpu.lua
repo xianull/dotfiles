@@ -7,7 +7,7 @@ local island = require("items.widgets.sys_island")
 -- GPU 用 Nerd Font 的显卡图标（󰢮）
 local gpu = sysmon.graph("widgets.gpu", "󰢮", {
   drawing = island.expanded,
-  icon_font = { family = settings.font.icons, size = 16.0 },
+  icon_font = { family = settings.font.icons, style = "Bold", size = 16.0 },
 })
 
 sysmon.watch(gpu, function(env)

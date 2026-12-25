@@ -359,11 +359,19 @@ def render_cost_chart(pid, days, values):
 
 
 MINI_W, MINI_H = 42, 12  # pt；items/widgets/ai_usage.lua 里的 label 宽度要和这里一致
-try:  # 主题前景色（Lua 通过环境变量传进来），栏上图标也是这个颜色
-    FG = tuple(int(os.environ.get("AI_USAGE_FG", "")[i : i + 2], 16) for i in (0, 2, 4))
-except ValueError:
-    FG = (235, 219, 178)
-RED, ORANGE = (251, 73, 52), (254, 128, 25)
+
+
+def theme_rgb(name, default):
+    """主题色由 Lua 通过环境变量传进来（rrggbb），和栏上其它组件同一套颜色；单独跑脚本时用默认值。"""
+    try:
+        return tuple(int(os.environ.get(name, "")[i : i + 2], 16) for i in (0, 2, 4))
+    except ValueError:
+        return default
+
+
+FG = theme_rgb("AI_USAGE_FG", (235, 219, 178))
+RED = theme_rgb("AI_USAGE_RED", (251, 73, 52))
+ORANGE = theme_rgb("AI_USAGE_ORANGE", (254, 128, 25))
 
 
 def pace_rgb(pid, used, expected, normal=None):

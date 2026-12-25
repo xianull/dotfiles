@@ -165,7 +165,7 @@ local function set_empty_popup(msg)
   M.focus_row:set({ drawing = false })
   M.header:set({
     label = {
-      string = msg or "No todos today",
+      string = msg or "今天没有待办",
       color = colors.grey,
     },
   })
@@ -178,7 +178,7 @@ end
 local function apply_lines(raw)
   raw = coerce.text(raw)
   if raw == "" then
-    set_empty_popup("No data — open Home once")
+    set_empty_popup("还没有数据，先打开一次主页")
     return 0
   end
 
@@ -273,7 +273,7 @@ local function apply_lines(raw)
     i = i + 1
   end
   if count == 0 and not has_focus then
-    set_empty_popup((today == 0 and overdue == 0) and "No todos today" or "List empty — open Home")
+    set_empty_popup((today == 0 and overdue == 0) and "今天没有待办" or "列表是空的，打开主页看看")
   end
   return count
 end

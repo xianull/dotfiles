@@ -413,8 +413,8 @@ local function paint_text()
 	if w > text_w_track then
 		text_w_track = w
 	end
-	local title_c = cur_playing and colors.white or colors.with_alpha(colors.white, 0.55)
-	local artist_c = cur_playing and colors.with_alpha(colors.white, 0.5) or colors.with_alpha(colors.white, 0.32)
+	local title_c = cur_playing and colors.white or colors.with_alpha(colors.white, 0.7)
+	local artist_c = cur_playing and colors.with_alpha(colors.white, 0.65) or colors.with_alpha(colors.white, 0.5)
 	media_title:set({
 		label = { string = shown, color = title_c, width = text_w_track },
 	})
@@ -424,7 +424,7 @@ local function paint_text()
 end
 
 local function lyric_color()
-	return cur_playing and colors.with_alpha(colors.white, 0.78) or colors.with_alpha(colors.white, 0.4)
+	return cur_playing and colors.with_alpha(colors.white, 0.78) or colors.with_alpha(colors.white, 0.55)
 end
 
 local function paint_lyric(line)

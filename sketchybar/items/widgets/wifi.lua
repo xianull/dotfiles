@@ -118,7 +118,7 @@ local hostname = sbar.add("item", {
   position = "popup." .. wifi_bracket.name,
   icon = {
     align = "left",
-    string = "Hostname",
+    string = "主机名",
     color = colors.grey,
     font = { size = 11.0 },
     width = popup_width / 2,
@@ -157,7 +157,7 @@ local mask = sbar.add("item", {
   position = "popup." .. wifi_bracket.name,
   icon = {
     align = "left",
-    string = "Subnet",
+    string = "子网掩码",
     color = colors.grey,
     font = { size = 11.0 },
     width = popup_width / 2,
@@ -176,7 +176,7 @@ local router = sbar.add("item", {
   position = "popup." .. wifi_bracket.name,
   icon = {
     align = "left",
-    string = "Router",
+    string = "路由器",
     color = colors.grey,
     font = { size = 11.0 },
     width = popup_width / 2,

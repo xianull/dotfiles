@@ -6,8 +6,8 @@ local HOME = os.getenv("HOME") or ""
 local ICON_DIR = HOME .. "/.config/sketchybar/helpers/ai_icons"
 -- AI_USAGE_FG：主题前景色，脚本画仪表时用它当“没事”的颜色（和栏上图标同色）；换主题会重载，这里跟着变
 local SCRIPT = string.format(
-  [[export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"; AI_USAGE_FG=%06x "$CONFIG_DIR/helpers/ai_usage.sh"]],
-  colors.white & 0xffffff
+  [[export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"; AI_USAGE_FG=%06x AI_USAGE_RED=%06x AI_USAGE_ORANGE=%06x "$CONFIG_DIR/helpers/ai_usage.sh"]],
+  colors.white & 0xffffff, colors.red & 0xffffff, colors.orange & 0xffffff
 )
 
 -- CodexBar menu card: 280pt. Insets live in the PNGs / column widths
@@ -362,15 +362,7 @@ for idx = #ORDER, 1, -1 do
     popup = {
       align = "center",
       height = 16,
-      blur_radius = 50,
-      y_offset = 8,
       horizontal = false,
-      background = {
-        color = colors.popup.bg,
-        border_color = colors.with_alpha(colors.white, 0.08),
-        border_width = 1,
-        corner_radius = 16,
-      },
     },
   })
 
@@ -608,14 +600,6 @@ local bracket = sbar.add("bracket", "widgets.ai_usage.bracket", members, {
   popup = {
     align = "center",
     height = 24,
-    blur_radius = 50,
-    y_offset = 8,
-    background = {
-      color = colors.popup.bg,
-      border_color = colors.with_alpha(colors.white, 0.08),
-      border_width = 1,
-      corner_radius = 16,
-    },
   },
 })
 

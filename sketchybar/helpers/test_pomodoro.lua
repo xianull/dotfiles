@@ -51,7 +51,7 @@ check("phase-complete fired once across 3 ticks", count("phase%-complete") == 1,
 local g = io.open(vault .. "/Settings/cache/focus-state.json", "w"); g:write('{"mode": "idle", "is_running": false}'); g:close()
 last("phase%-complete").cb({ ok = true, next = "idle", state = { mode = "idle", is_running = false } })
 check("idle after settle", shown() == "25:00", shown())
-check("completion notification sent", count("display notification \"Session complete\"") == 1)
+check("completion notification sent", count("display notification \"本次专注已完成\"") == 1)
 check("auto-settle uses --if-due", last("phase%-complete").cmd:match("%-%-if%-due") ~= nil)
 -- xianull-home 已经先结算了：focus_ctl 回 noop，bar 不再弹第二次提醒
 local h0 = io.open(vault .. "/Settings/cache/focus-state.json", "w")

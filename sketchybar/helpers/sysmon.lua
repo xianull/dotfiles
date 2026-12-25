@@ -18,7 +18,10 @@ function M.tint(value, orange, red)
   return colors.white, LINE
 end
 
--- cpu / gpu / memory 共用的小曲线：图标 + 曲线 + 数字，三者同一行、垂直居中（和温度、音量的数字在一条线上）
+-- 只有 CPU 画曲线（extra.curve）：三条并排太占地方，内存变化又慢，看数字就够
+local curves = {}
+
+-- cpu / gpu / memory 共用：：图标 + 曲线 + 数字，三者同一行、垂直居中（和温度、音量的数字在一条线上）
 function M.graph(name, icon, extra)
   local props = {
     position = "right",
@@ -37,24 +40,32 @@ function M.graph(name, icon, extra)
     padding_right = settings.paddings + 6,
   }
   for k, v in pairs(extra or {}) do
-    if k ~= "icon_font" then
+    if k ~= "icon_font" and k ~= "curve" then
       props[k] = v
     end
   end
-  return sbar.add("graph", name, 42, props)
+  if extra and extra.curve then
+    curves[name] = true
+    return sbar.add("graph", name, 42, props)
+  end
+  props.graph, props.background = nil, nil
+  return sbar.add("item", name, props)
 end
 
 function M.show(item, value, orange, red)
   local text, line = M.tint(value, orange, red)
-  item:push({ value / 100. })
+  if curves[item.name] then
+    item:push({ value / 100. })
+    item:set({ graph = { color = line, fill_color = colors.with_alpha(line, 0.12) } })
+  end
   item:set({
-    graph = { color = line, fill_color = colors.with_alpha(line, 0.12) },
     label = { string = string.format("%d%%", math.floor(value + 0.5)), color = text },
   })
 end
 
 function M.idle(item)
-  item:set({ graph = { color = colors.grey }, label = { string = "--%", color = colors.grey } })
+  if curves[item.name] then item:set({ graph = { color = colors.grey } }) end
+  item:set({ label = { string = "--%", color = colors.grey } })
 end
 
 -- 岛上的数据都来自一个 C provider（event_providers/sys_load）：每 2s 读一次 cpu / 内存 / gpu / 温度 / 网速，
