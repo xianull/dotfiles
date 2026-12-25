@@ -17,8 +17,8 @@ sudo tee /etc/sudoers.d/yabai <<SUDOEOF
 # 保留终端变量，解决 TERMINFO 报错
 Defaults env_keep += "TERMINFO TERMINFO_DIRS"
 
-# 允许当前用户免密执行 yabai --load-sa
-$USER_NAME ALL=(root) NOPASSWD: $YABAI_PATH --load-sa
+# 允许当前用户免密执行 yabai --load-sa（锁定文件哈希；yabai 升级后要重跑本脚本）
+$USER_NAME ALL=(root) NOPASSWD: sha256:$(shasum -a 256 "$YABAI_PATH" | cut -d " " -f 1) $YABAI_PATH --load-sa
 SUDOEOF
 
 # 4. 设置文件权限

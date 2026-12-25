@@ -5,7 +5,8 @@ yabai -m signal --add event=dock_did_restart label=sa_reload action="sudo yabai 
 sudo yabai --load-sa
 
 # external_bar: all:<top>:<bottom> —— 主屏+副屏都有栏（副屏只放苹果 / 空间 / 前台应用 / 日期 / 电量）
-yabai -m config external_bar               all:40:0       \
+# 34 = zen 的栏高（layouts/zen.lua）；islands 是 40，盖不到窗口，只是上方空隙小 6pt
+yabai -m config external_bar               all:34:0       \
                 mouse_follows_focus        off            \
                 focus_follows_mouse        off            \
                 window_zoom_persist        off            \
