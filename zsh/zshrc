@@ -133,9 +133,6 @@ if [[ -f "$HOME/.miniconda/etc/profile.d/conda.sh" ]]; then
   fi
 fi
 
-export PATH="$HOME/.jenv/bin:$PATH"
-command -v jenv >/dev/null && eval "$(jenv init -)"
-
 
 export PATH=$PATH:/Users/xianull/.spicetify
 export HOMEBREW_BOTTLE_DOMAIN=https://mirrors.aliyun.com/homebrew/homebrew-bottles
@@ -166,6 +163,10 @@ export PATH="/opt/homebrew/opt/node@22/bin:$PATH"
 # alias ssh="kitty +kitten ssh"
 alias spfix="spicetify upgrade && spicetify backup apply"
 alias v="nvim"
+# neofetch 上游已归档、brew 公式 2025-05-04 起被禁用，改用 fastfetch（原版仍可用 `command neofetch`）
+alias neofetch="fastfetch"
+# 移动项目文件夹，并把 claude/codex/grok/cursor-agent 的会话一起迁过去（不加 --apply 只预演）
+mvproj() { python3 ~/Resources/tools/agent-mv/agent_mv.py "$@" --move; }
 # SSH aliases
 alias h200="ssh jcw@192.168.112.113"
 alias h200proxy="ssh -f -N -C -o ServerAliveInterval=60 -o ExitOnForwardFailure=yes -R 17891:127.0.0.1:7890 jcw@192.168.112.113"
@@ -189,6 +190,25 @@ export CLAUDE_CODE_NO_FLICKER=1
 # Sync hffm project to HNYY_H100-3
 
 alias syncsctfm="rsync -rlptzv --exclude='__pycache__' --exclude='*.pyc' --exclude='.DS_Store'  --exclude='notebooks'  --exclude='.venv'  --exclude='.git' --exclude='runs' ./ HNYY_H100-3:/gpfs/flash/home/jcw/projects/sctfm/"
+
+# btop：按终端背景亮暗选 gruvbox_material_rich 的深色/浅色版（不改 btop.conf）
+# 用 OSC 11 问终端背景色，紧跟一个 DA1 查询兜底：不支持 OSC 11 的终端也会立刻回 DA1，不用干等超时
+btop() {
+  local reply="" c
+  if [[ -t 0 && -t 1 ]]; then
+    printf '\e]11;?\e\\\e[c' > /dev/tty
+    while read -rs -k1 -t 0.3 c; do
+      reply+=$c
+      [[ $c == c && $reply == *$'\e['[?]* ]] && break
+    done
+  fi
+  if [[ $reply =~ 'rgb:([0-9a-fA-F]{2})[0-9a-fA-F]*/([0-9a-fA-F]{2})[0-9a-fA-F]*/([0-9a-fA-F]{2})' ]] &&
+     (( 299 * 16#${match[1]} + 587 * 16#${match[2]} + 114 * 16#${match[3]} > 128000 )); then
+    command btop --themes-dir ~/.config/btop/themes/light "$@"
+  else
+    command btop "$@"
+  fi
+}
 # Added by Antigravity IDE
 export PATH="/Users/xianull/.antigravity-ide/antigravity-ide/bin:$PATH"
 
@@ -211,3 +231,5 @@ fi
 
 # PATH / fpath 去重，保留靠前的那份（放最后：export PATH=... 不会触发 -U 去重）
 typeset -U path fpath
+# Added by Kiro CLI
+case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="${PATH:+$PATH:}$HOME/.local/bin" ;; esac

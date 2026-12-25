@@ -4,19 +4,19 @@ yabai -m signal --remove sa_reload 2>/dev/null || true
 yabai -m signal --add event=dock_did_restart label=sa_reload action="sudo yabai --load-sa"
 sudo yabai --load-sa
 
-# external_bar: all:<top>:<bottom> —— 主屏+笔记本有栏；Sidecar 会空 40px
+# external_bar: all:<top>:<bottom> —— 主屏+副屏都有栏（副屏只放苹果 / 空间 / 前台应用 / 日期 / 电量）
 yabai -m config external_bar               all:40:0       \
                 mouse_follows_focus        off            \
                 focus_follows_mouse        off            \
                 window_zoom_persist        off            \
                 window_placement           second_child   \
                 window_shadow              float          \
-                window_opacity             on              \
+                window_opacity             off             \
                 window_opacity_duration    0.2            \
                 active_window_opacity      1.0            \
                 normal_window_opacity      0.9            \
-                window_animation_duration  0.15           \
-                window_animation_easing    ease_out_quint \
+                window_animation_duration  0.2            \
+                window_animation_easing    ease_out_cubic \
                 insert_feedback_color      0xff9dd274     \
                 split_ratio                0.50           \
                 auto_balance               off            \
@@ -126,7 +126,8 @@ yabai -m signal --add event=window_destroyed     label=sb_window_destroy action=
 yabai -m signal --add event=window_minimized     label=sb_window_min     action="$SB --trigger window_focus"
 yabai -m signal --add event=window_deminimized   label=sb_window_unmin   action="$SB --trigger window_focus"
 yabai -m signal --add event=space_changed        label=sb_space_changed  action="$SB --trigger window_focus"
-yabai -m signal --add event=window_title_changed app="^Obsidian$" label=obsidian_settings_float \
+# 只在标题变成设置窗口时才触发；不加 title= 的话每切一篇笔记都要跑一遍脚本
+yabai -m signal --add event=window_title_changed app="^Obsidian$" title="^(Settings|设置|設定) - " label=obsidian_settings_float \
                 action="$HOME/.config/yabai/float-obsidian-settings.sh"
 
 echo "yabai configuration loaded.."

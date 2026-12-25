@@ -32,6 +32,13 @@ if [ -z "$json" ] || [ "$json" = "null" ]; then
   json="$(wechat_json)"
 fi
 
+# yabai has no AX handle on WeChat (it missed the app when yabai last started), so every
+# window op below would fail. Fall back to plain activation; relaunching WeChat fixes it.
+if [ "$(echo "$json" | jq -r '."has-ax-reference"')" = "false" ]; then
+  open -a 微信 2>/dev/null || open -a WeChat
+  exit 0
+fi
+
 wid="$(echo "$json" | jq -r '.id')"
 visible="$(echo "$json" | jq -r '."is-visible"')"
 pad="$(echo "$json" | jq -r '.scratchpad')"
@@ -41,7 +48,8 @@ if [ "$pad" != "$LABEL" ]; then
   yabai -m window "$wid" --scratchpad "$LABEL"
 fi
 
-current="$(yabai -m query --spaces --space | jq -r '.index')"
+current="$(yabai -m query --spaces index --space | jq -r '.index')"
+[ "${current:-0}" -gt 0 ] 2>/dev/null || exit 1
 
 if [ "$visible" = "true" ]; then
   yabai -m window --toggle "$LABEL" 2>/dev/null || yabai -m window "$wid" --toggle "$LABEL"

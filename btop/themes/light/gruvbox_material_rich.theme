@@ -1,0 +1,84 @@
+# Gruvbox Material Rich (light) — 浅色终端背景版
+# 和 ../gruvbox_material_rich.theme 同名、同结构，只换成 gruvbox-material light 调色板。
+# btop 不会扫描子目录，平时不生效；zshrc 里的 btop() 检测到终端是浅色背景时，
+# 用 `btop --themes-dir ~/.config/btop/themes/light` 启动，这份就会优先于同名的深色版。
+
+# Main background — only used when theme_background = true
+theme[main_bg]="#fbf1c7"
+
+# Main text — dark warm brown
+theme[main_fg]="#654735"
+
+# Box titles — darker brown for emphasis
+theme[title]="#4f3829"
+
+# Keyboard shortcut highlight — deep aqua-blue
+theme[hi_fg]="#45707a"
+
+# Selected item background / foreground
+theme[selected_bg]="#ddccab"
+theme[selected_fg]="#4f3829"
+
+# Inactive/disabled text — light gray-brown
+theme[inactive_fg]="#a89984"
+
+# Text over graphs (uptime, scale)
+theme[graph_text]="#7c6f64"
+
+# Empty part of meters — soft parchment track
+theme[meter_bg]="#e5d5ad"
+
+# Proc box misc (mini cpu graph etc.)
+theme[proc_misc]="#6c782e"
+
+# Box outlines — muted tan
+theme[cpu_box]="#bdae93"
+theme[mem_box]="#bdae93"
+theme[net_box]="#bdae93"
+theme[proc_box]="#bdae93"
+theme[div_line]="#bdae93"
+
+# Temperature gradient: aqua -> orange -> red
+theme[temp_start]="#4c7a5d"
+theme[temp_mid]="#c35e0a"
+theme[temp_end]="#c14a4a"
+
+# CPU gradient: green -> amber -> red
+theme[cpu_start]="#6c782e"
+theme[cpu_mid]="#b47109"
+theme[cpu_end]="#c14a4a"
+
+# Memory free: green shades
+theme[free_start]="#4c7a5d"
+theme[free_mid]="#6c782e"
+theme[free_end]="#79740e"
+
+# Memory cached: blue/aqua shades
+theme[cached_start]="#45707a"
+theme[cached_mid]="#4c7a5d"
+theme[cached_end]="#6c782e"
+
+# Memory available: warm yellow/orange shades
+theme[available_start]="#c35e0a"
+theme[available_mid]="#b47109"
+theme[available_end]="#b57614"
+
+# Memory used: yellow -> orange -> red
+theme[used_start]="#b47109"
+theme[used_mid]="#c35e0a"
+theme[used_end]="#c14a4a"
+
+# Download gradient: gray -> purple -> orange
+theme[download_start]="#a89984"
+theme[download_mid]="#945e80"
+theme[download_end]="#c35e0a"
+
+# Upload gradient: gray -> blue -> green
+theme[upload_start]="#a89984"
+theme[upload_mid]="#45707a"
+theme[upload_end]="#6c782e"
+
+# Process list gradient: green -> yellow -> red
+theme[process_start]="#6c782e"
+theme[process_mid]="#b47109"
+theme[process_end]="#c14a4a"

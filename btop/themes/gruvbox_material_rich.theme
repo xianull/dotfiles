@@ -26,6 +26,9 @@ theme[inactive_fg]="#665c54"
 # Text over graphs (uptime, scale) — medium cream
 theme[graph_text]="#a89984"
 
+# Empty part of meters (CPU/GPU/battery bars) — dark track instead of btop's default #404040
+theme[meter_bg]="#3c3836"
+
 # Proc box misc (mini cpu graph etc.) — soft green
 theme[proc_misc]="#a9b665"
 

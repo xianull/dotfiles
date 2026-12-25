@@ -19,7 +19,7 @@ fi
 brew tap asmvik/formulae      # yabai, skhd
 brew tap FelixKratz/formulae  # sketchybar, borders
 brew install yabai skhd sketchybar borders \
-    tmux neovim fzf jq btop neofetch git-lfs node@22 jenv spicetify-cli
+    tmux neovim fzf jq btop fastfetch git-lfs node@22 spicetify-cli
 brew install --cask ghostty kitty font-hack-nerd-font font-maple-mono-cn font-sf-pro
 
 # 2. 系统设置优化
@@ -76,6 +76,7 @@ link sketchybar/scripts/sbar-layout  "$HOME/.local/bin/sbar-layout"
 link borders                         "$HOME/.config/borders"
 link btop                            "$HOME/.config/btop"
 link neofetch                        "$HOME/.config/neofetch"
+link fastfetch                       "$HOME/.config/fastfetch"
 link raycast                         "$HOME/.config/raycast"
 link spicetify                       "$HOME/.config/spicetify"
 # herdr: 只链配置，session / 日志留在本机
@@ -108,9 +109,6 @@ echo "🪟 正在启动 yabai / skhd / sketchybar..."
 yabai --start-service 2> /dev/null || true
 skhd --start-service 2> /dev/null || true
 brew services start sketchybar
-# yabai 卡死自愈，每分钟检查一次
-cp "$DOTFILES/yabai/com.user.yabai-watchdog.plist" "$HOME/Library/LaunchAgents/"
-launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/com.user.yabai-watchdog.plist" 2> /dev/null || true
 
 # 8. Spicetify
 echo "🛠 正在初始化 Spicetify..."

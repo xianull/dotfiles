@@ -1,0 +1,138 @@
+// fastfetch 配置（替代已归档的 neofetch）—— 针对 MacBook Air M4 / Rex / yabai
+// 软链：~/.config/fastfetch -> ~/dotfiles/fastfetch
+// 选项均按 fastfetch 2.70 的 JSON schema 校验过；改完可跑 `fastfetch --pipe` 检查。
+// 配色：键名/标题用 ANSI 名称（跟随终端主题，亮/暗背景都可读）；
+//       logo 用 gruvbox-material 暗/亮两套调色板的中间色，两种背景下都不发灰。
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
+
+  "logo": {
+    "type": "builtin",
+    "source": "macOS",
+    // 内置 macOS logo 的 6 条彩虹色带：绿 / 黄 / 橙 / 红 / 紫 / 蓝
+    "color": {
+      "1": "#8a9749",
+      "2": "#c68b30",
+      "3": "#d5742c",
+      "4": "#d55956",
+      "5": "#b3728d",
+      "6": "#618f8e"
+    },
+    "padding": { "top": 3, "left": 2, "right": 4 }
+  },
+
+  "display": {
+    "separator": "  ",
+    "color": {
+      "keys": "blue",
+      "title": "yellow",
+      "output": "default"
+    },
+    // 键名在各模块里手动补齐到 8 列（key.width 会输出 ESC[nG，--pipe 时也会混进去）
+    "key": { "type": "both" },
+    "duration": { "abbreviation": true, "spaceBeforeUnit": "never" },
+    "size": { "ndigits": 1 },
+    "freq": { "ndigits": 2 },
+    "fraction": { "ndigits": 2, "trailingZeros": "never" },
+    // 百分比：数字按阈值上色 + 单色进度条；阈值在各模块里单独设
+    "percent": {
+      "type": ["num", "num-color", "bar", "bar-monochrome"],
+      "width": 3,
+      "color": { "green": "green", "yellow": "yellow", "red": "red" }
+    },
+    "bar": {
+      "width": 10,
+      "char": { "elapsed": "━", "total": "─" },
+      "border": null,
+      "color": { "total": "light_black" }
+    }
+  },
+
+  "modules": [
+    {
+      "type": "title",
+      "color": { "user": "yellow", "at": "light_black", "host": "green" }
+    },
+    { "type": "separator", "string": "─", "outputColor": "light_black" },
+
+    { "type": "os", "key": "OS      ", "format": "{name} {codename} {version} ({build-id}) {arch}" },
+    { "type": "host", "key": "Host    " },
+    { "type": "kernel", "key": "Kernel  ", "format": "{sysname} {release}" },
+    { "type": "uptime", "key": "Uptime  " },
+    { "type": "packages", "key": "Packages" },
+    { "type": "shell", "key": "Shell   " },
+    {
+      "type": "display",
+      "key": "Display ",
+      // 主屏标 *；G52 Max 竖放，所以 2880x5120 是正确的
+      "format": "{width}x{height} @{scale-factor}x {refresh-rate}Hz  {inch}\" {name}{?is-primary} *{?}"
+    },
+    {
+      "type": "wm",
+      "key": "WM      ",
+      "format": "{?plugin-name}{plugin-name} on {?}{pretty-name}"
+    },
+    { "type": "terminal", "key": "Terminal" },
+    // 内置 TerminalFont 能识别 Ghostty/iTerm2/kitty 等；在 Rex 里会报 Unknown terminal（错误默认不显示）
+    { "type": "terminalfont", "key": "Font    " },
+    {
+      // Rex：字体存在 macOS defaults（com.superlogical.rex），不是 ghostty config 里的 font-family
+      // （lsof 确认 Rex 实际加载的是这里的字体）。取不到时退回解析 ~/.config/ghostty/config
+      // 及其 config-file 引用。非 Rex 终端直接退出，空输出 = 不显示此行。
+      "type": "command",
+      "key": "Font    ",
+      "keyIcon": "\uf031",
+      "shell": "/bin/sh",
+      "text": "[ \"$TERM_PROGRAM\" = rex ] || exit 0; d=com.superlogical.rex; f=$(defaults read $d Workspace.terminalFontName 2>/dev/null); s=$(defaults read $d Workspace.terminalFontPointSize 2>/dev/null); if [ -z \"$f\" ]; then cd ~/.config/ghostty 2>/dev/null || exit 0; set -- config $(sed -n 's/^config-file *= *?*//p' config); f=$(sed -n 's/^font-family *= *//p' \"$@\" 2>/dev/null | head -n 1 | tr -d '\"'); s=$(sed -n 's/^font-size *= *//p' \"$@\" 2>/dev/null | tail -n 1); fi; [ -n \"$f\" ] && printf '%s' \"$f${s:+ (${s}pt)}\""
+    },
+
+    { "type": "cpu", "key": "CPU     ", "format": "{name} ({cores-physical}) @ {freq-max}" },
+    { "type": "gpu", "key": "GPU     ", "format": "{name} ({core-count}) @ {frequency}" },
+    {
+      "type": "memory",
+      "key": "Memory  ",
+      "percent": { "green": 60, "yellow": 85 },
+      "format": "{percentage-bar} {percentage}  {used} / {total}"
+    },
+    {
+      "type": "swap",
+      "key": "Swap    ",
+      "percent": { "green": 50, "yellow": 80 },
+      "format": "{percentage-bar} {percentage}  {used} / {total}"
+    },
+    {
+      "type": "disk",
+      "key": "Disk    ",
+      "folders": "/",
+      "percent": { "green": 70, "yellow": 90 },
+      "format": "{size-percentage-bar} {size-percentage}  {size-used} / {size-total} ({filesystem})"
+    },
+    {
+      // green > yellow 表示反向阈值：>50% 绿，20–50% 黄，<20% 红
+      "type": "battery",
+      "key": "Battery ",
+      "percent": { "green": 50, "yellow": 20 },
+      "format": "{capacity-bar} {capacity}  {status}{?time-formatted} · {time-formatted}{?}"
+    },
+    {
+      "type": "localip",
+      "key": "Local IP",
+      "showIpv4": true,
+      "showIpv6": false,
+      "showPrefixLen": false,
+      "defaultRouteOnly": true,
+      "format": "{ipv4} ({ifname})"
+    },
+    { "type": "locale", "key": "Locale  " },
+    // 正在播放；没有播放器时模块报错并自动隐藏
+    {
+      "type": "media",
+      "key": "Media   ",
+      "format": "{?artist}{artist} - {?}{title}{?status} [{status}]{?}"
+    },
+
+    "break",
+    // 16 色色块（前景 █，--pipe 时不输出转义）
+    { "type": "colors", "symbol": "block", "block": { "width": 3, "range": [0, 15] } }
+  ]
+}
