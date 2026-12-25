@@ -1,5 +1,4 @@
 local icons = require("icons")
-local colors = require("colors")
 local settings = require("settings")
 local coerce = require("helpers.coerce")
 
@@ -27,18 +26,11 @@ M.wechat = sbar.add("item", "widgets.wechat", {
 })
 
 -- Background around wechat + qq（系统岛）
-local cap = settings.capsule or {}
 local wechat_qq_bracket = sbar.add("bracket", "widgets.wechat_qq.bracket", {
 	M.qq.name,
 	M.wechat.name,
 }, {
-	background = {
-		color = colors.with_alpha(colors.bg1, cap.bg_alpha or 0.32),
-		border_width = 1,
-		border_color = colors.with_alpha(colors.white, cap.border_alpha or 0.08),
-		corner_radius = cap.corner_radius or 12,
-		height = cap.height or 30,
-	},
+	background = require("helpers.capsule")("chat"),
 })
 
 -- Spacing after the group (consistent with other widgets)

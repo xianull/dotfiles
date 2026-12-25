@@ -12,22 +12,8 @@ for _, mod in ipairs(require("helpers.layout").list("items", {
   require(mod)
 end
 
--- Capsule backgrounds — 左栏统一；日历单独；媒体无胶囊
-local colors = require("colors")
-local settings = require("settings")
-local cap = settings.capsule or {}
-local r = cap.corner_radius or 12
-local h = cap.height or 30
-local ba = cap.bg_alpha or 0.32
-local boa = cap.border_alpha or 0.08
-
-local glass = {
-  color = colors.with_alpha(colors.bg1, ba),
-  corner_radius = r,
-  height = h,
-  border_width = 1,
-  border_color = colors.with_alpha(colors.white, boa),
-}
+-- Capsule backgrounds — 左栏统一；日历单独；媒体默认无胶囊
+local capsule = require("helpers.capsule")
 
 -- Left: Apple + spaces + menus + stack + front_app
 sbar.add("bracket", "bg_left", {
@@ -37,13 +23,22 @@ sbar.add("bracket", "bg_left", {
   "front_app.stack",
   "front_app",
 }, {
-  background = glass,
+  background = capsule("left"),
   padding_right = 0,
 })
 
 -- Calendar alone
 sbar.add("bracket", "bg_cal", {
-  "calendar",
+  '/calendar.*/', -- 居中时还有一个 calendar.date
 }, {
-  background = glass,
+  background = capsule("calendar"),
 })
+
+-- 没有底栏的方案要给媒体也垫一块（capsule.media），否则歌名直接压在壁纸上，换个壁纸就可能看不清
+if require("settings").capsule.media then
+  sbar.add("bracket", "bg_media", {
+    "media.padding", "media.lyric", "media.lyric_gap", "media.title", "media.artist", "media.gap", "media.cover",
+  }, {
+    background = capsule("media"),
+  })
+end

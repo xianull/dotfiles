@@ -3,7 +3,7 @@ local colors = require("colors")
 -- 主屏 + 笔记本都要栏；Sidecar/iPad 不要。
 -- 用 arrangement id 列表，不用 all。接入 iPad 时才不会整栏克隆上去。
 -- 不要在 display_change 里改 blur，否则会和窗口 backing 互相触发、整栏闪。
-sbar.bar(require("helpers.layout").bar({
+local bar = require("helpers.layout").bar({
   position = "top",
   height = 40,
   color = colors.transparent,
@@ -18,9 +18,18 @@ sbar.bar(require("helpers.layout").bar({
   sticky = true,
   display = "1,2",
   blur_radius = 30,
-}))
+})
+sbar.bar(bar)
 
 local YABAI = "/opt/homebrew/bin/yabai"
+
+-- 每个方案的栏高、位置不同：让 yabai 按实际高度给窗口留位置；写进文件给 yabairc 开机时读
+-- （栏在底部时 sketchybar 按 2 倍 y_offset 离开屏幕边，见它的 bar_get_frame）
+local reserve = bar.position == "bottom" and "0:" .. (bar.height + 2 * bar.y_offset) or (bar.height + bar.y_offset) .. ":0"
+sbar.exec(string.format(
+  [[mkdir -p "$HOME/.cache/sketchybar"; echo %s > "$HOME/.cache/sketchybar/bar_reserve"; %s -m config external_bar all:%s]],
+  reserve, YABAI, reserve
+))
 local current_spec = "1,2"
 
 -- iPad Sidecar 点尺寸（11" = 1194×834，13" ≈ 1376×1032）。

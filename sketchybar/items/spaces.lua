@@ -6,8 +6,7 @@ local menu_mode = require("helpers.menu_mode")
 
 local spaces = {}
 
-local cap = settings.capsule or {}
-local pill_r = 8
+local pill_r = (settings.spaces or {}).radius or 8
 -- 方案可选：没有窗口的桌面不显示（当前所在的除外）。islands 不开，zen 开
 local hide_empty = (settings.spaces or {}).hide_empty
 -- 当前桌面的高亮底色：方案可改（zen 用 gruvbox 暖黄），默认半透明蓝
@@ -50,7 +49,7 @@ for i = 1, MAX_SPACES, 1 do
     background = {
       color = colors.transparent,
       border_width = 0,
-      height = 22,
+      height = (settings.spaces or {}).height or 22,
       corner_radius = pill_r,
     }
   })
@@ -61,7 +60,7 @@ for i = 1, MAX_SPACES, 1 do
   sbar.add("space", "space.padding." .. i, {
     space = i,
     script = "",
-    width = math.max(2, (settings.group_paddings or 5) - 2),
+    width = 3,
   })
 
   local space_popup = sbar.add("item", {

@@ -47,7 +47,7 @@ def load_catalog():
     return cat
 
 
-CATALOG = load_catalog() or {"cursor": {"title": "Cursor", "kind": "native"}, "grok": {"title": "Grok", "kind": "native"}}
+CATALOG = load_catalog() or {"cursor": {"title": "Grok Build", "kind": "native"}, "grok": {"title": "Grok", "kind": "native"}}
 KNOWN_PROVIDERS = tuple(CATALOG)
 DEFAULT_ORDER = ("cursor", "grok")
 CONFIG = Path(os.environ.get("SKETCHYBAR_CONFIG_DIR") or (Path.home() / ".config" / "sketchybar")) / "ai_usage.conf"
@@ -961,8 +961,8 @@ def ms_to_iso(ms):
 def cursor_plan_label():
     kind = (cursor_state().get("cursorAuth/stripeMembershipType") or "").strip()
     if not kind or kind == "free":
-        return "Cursor"
-    return "Cursor " + kind[:1].upper() + kind[1:]
+        return "Grok Build"
+    return "Grok Build " + kind[:1].upper() + kind[1:]
 
 
 def set_costs(row, pid, daily):
@@ -1052,8 +1052,8 @@ def fetch_cursor():
     plan_usage = (data or {}).get("planUsage") or {}
     used = plan_usage.get("totalPercentUsed")
     if used is None:
-        row["hint"] = ("没有可用的 Cursor 令牌：终端里 cursor-agent login" if not cursor_token()
-                       else "Cursor 令牌失效：终端里跑一次 cursor-agent（会自动续期）")
+        row["hint"] = ("没有可用的 Grok Build 令牌：终端里 cursor-agent login" if not cursor_token()
+                       else "Grok Build 令牌失效：终端里跑一次 cursor-agent（会自动续期）")
         return row
 
     reset_iso = ms_to_iso((data or {}).get("billingCycleEnd"))

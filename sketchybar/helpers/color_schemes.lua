@@ -804,7 +804,7 @@ local function mix(a, b, t)
   return out
 end
 
--- WCAG 对比度（1–21）；layouts/zen.lua 也用
+-- WCAG 对比度（1–21）；fit 用
 local function lum(c)
   local l = 0
   for i, w in ipairs({ 0.2126, 0.7152, 0.0722 }) do
@@ -818,7 +818,37 @@ local function contrast(a, b)
   return (math.max(a, b) + 0.05) / (math.min(a, b) + 0.05)
 end
 
--- 从一个壁纸色推出整套颜色（纯函数，helpers/test_zen_contrast.lua 用它验各种壁纸）
+-- 主题的灰 / 红 / 橙是按深底配的，放到方案的胶囊上可能看不清（Nord、Dracula 等 6 个主题的灰和 bg3 是同一个颜色，
+-- 图标直接消失）。pills = 文字会落在上面的所有底色；对比度不够的才调、只调到刚好够：
+-- 强调色往纯白 / 纯黑挪（色相不变），灰往文字色挪。所有方案 × 主题一起验：lua helpers/test_layout_contrast.lua
+local ACCENTS = { "red", "orange", "yellow", "green", "blue", "cyan", "magenta" }
+-- color 往 toward 挪，直到和 pills 每个底色的对比度都够 min
+local function readable(color, toward, min, pills)
+  for step = 0, 20 do
+    local c, ok = mix(color, toward, step / 20), true
+    for _, pill in ipairs(pills) do ok = ok and contrast(c, pill) >= min end
+    if ok then return c end
+  end
+  return 0xff000000 | toward
+end
+local function fit(colors, pills)
+  local extreme = lum(colors.white) > lum(pills[1]) and 0xffffff or 0x000000 -- 跟着主题文字本来的亮暗走
+  colors.white = readable(colors.white, extreme, 4, pills)
+  colors.grey = readable(colors.grey, colors.white, 3, pills)
+  for _, k in ipairs(ACCENTS) do colors[k] = readable(colors[k], extreme, 3, pills) end
+end
+
+-- 反白：文字色和底色对调，弹窗一起换（组件和弹窗的文字都用 colors.white，所以都还看得清）
+local function invert(colors)
+  local ink = colors.bg2
+  -- 有的主题文字是中灰（Solarized），直接当底色不够浅 / 不够深：先推到和字差 8 倍
+  local paper = readable(colors.white, lum(colors.white) > lum(ink) and 0xffffff or 0x000000, 8, { ink })
+  colors.white, colors.grey, colors.bg2 = ink, mix(paper, ink, 0.6), paper
+  colors.bg1 = mix(paper, ink, 0.12)
+  colors.popup = { bg = (paper & 0x00ffffff) | 0xf5000000, border = colors.bg1 }
+end
+
+-- 从一个壁纸色推出整套颜色（纯函数，helpers/test_layout_contrast.lua 用它验各种壁纸）
 local function wallpaper_palette(top)
   local light = contrast(top, 0x000000) > contrast(top, 0xffffff) -- 黑字更清楚就算亮壁纸
   local text, opposite = 0xffffff, 0x000000
@@ -902,6 +932,9 @@ return {
   mix = mix,
   lum = lum,
   contrast = contrast,
+  readable = readable,
+  fit = fit,
+  invert = invert,
   get_scheme_names = get_scheme_names,
   get_current_scheme = get_current_scheme,
   save_current_scheme = save_current_scheme,

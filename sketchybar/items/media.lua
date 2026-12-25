@@ -160,7 +160,7 @@ local media_artist = sbar.add("item", "media.artist", {
 	label = {
 		string = "",
 		font = { family = settings.font.text, style = "Bold", size = 9.0 },
-		color = colors.with_alpha(colors.white, 0.5),
+		color = colors.grey,
 		width = 12,
 		align = "left",
 		padding_left = 0,
@@ -242,8 +242,9 @@ local media_lyric = sbar.add("item", "media.lyric", {
 	scroll_texts = true,
 })
 
-sbar.add("item", "media.padding", {
+local media_padding = sbar.add("item", "media.padding", {
 	position = "right",
+	drawing = false,
 	width = settings.group_paddings,
 })
 
@@ -400,6 +401,7 @@ local function set_visible(show)
 	media_gap:set({ drawing = show })
 	media_title:set({ drawing = show })
 	media_artist:set({ drawing = show })
+	media_padding:set({ drawing = show })
 	if not show then
 		media_lyric:set({ drawing = false })
 		media_lyric_gap:set({ drawing = false })
@@ -413,18 +415,17 @@ local function paint_text()
 	if w > text_w_track then
 		text_w_track = w
 	end
-	local title_c = cur_playing and colors.white or colors.with_alpha(colors.white, 0.7)
-	local artist_c = cur_playing and colors.with_alpha(colors.white, 0.65) or colors.with_alpha(colors.white, 0.5)
+	local title_c = cur_playing and colors.white or colors.grey -- 次要文字用 grey：各方案保证过对比度，半透明的白没有
 	media_title:set({
 		label = { string = shown, color = title_c, width = text_w_track },
 	})
 	media_artist:set({
-		label = { string = cur_artist, color = artist_c, width = text_w_track },
+		label = { string = cur_artist, color = colors.grey, width = text_w_track },
 	})
 end
 
 local function lyric_color()
-	return cur_playing and colors.with_alpha(colors.white, 0.78) or colors.with_alpha(colors.white, 0.55)
+	return cur_playing and colors.with_alpha(colors.white, 0.78) or colors.grey
 end
 
 local function paint_lyric(line)

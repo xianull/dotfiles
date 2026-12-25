@@ -4,6 +4,21 @@
 -- 必须在任何组件 require 之前加载：组件在加载时就读 settings 里的字体和胶囊参数。
 local M = {}
 
+-- 苹果菜单里的顺序和名字（和 layouts/ 目录对不上时 test_layout_contrast.lua 会报）
+M.all = {
+  { "zen", "Zen" },
+  { "islands", "岛屿" },
+  { "float", "悬浮" },
+  { "line", "底线" },
+  { "candy", "糖果" },
+  { "tui", "终端" },
+  { "bottom", "底栏" },
+  { "tabs", "挂签" },
+  { "ink", "反白" },
+  { "blocks", "色块" },
+  { "focus", "专注" },
+}
+
 local FILE = (os.getenv("HOME") or "") .. "/.config/sketchybar/.layout"
 local DEFAULT = "islands"
 

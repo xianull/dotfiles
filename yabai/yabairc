@@ -5,8 +5,9 @@ yabai -m signal --add event=dock_did_restart label=sa_reload action="sudo yabai 
 sudo yabai --load-sa
 
 # external_bar: all:<top>:<bottom> —— 主屏+副屏都有栏（副屏只放苹果 / 空间 / 前台应用 / 日期 / 电量）
-# 34 = zen 的栏高（layouts/zen.lua）；islands 是 40，盖不到窗口，只是上方空隙小 6pt
-yabai -m config external_bar               all:34:0       \
+# 栏高随布局变：sketchybar/bar.lua 启动时写进 bar_reserve，并实时改这一项；读不到或内容不对就用 zen 的 34:0
+bar=$(grep -xE "[0-9]+:[0-9]+" "$HOME/.cache/sketchybar/bar_reserve" 2>/dev/null || echo 34:0)
+yabai -m config external_bar               "all:$bar"    \
                 mouse_follows_focus        off            \
                 focus_follows_mouse        off            \
                 window_zoom_persist        off            \
@@ -94,7 +95,7 @@ yabai -m rule --add label="rex-float" app="^Rex( Beta)?$" manage=off
 yabai -m rule --add app="^Google Chrome$" space=1
 
 # Space 3
-yabai -m rule --add app="^Cursor$" space=3
+yabai -m rule --add app="^(Cursor|Grok Build)$" space=3
 yabai -m rule --add app="^(Code|Visual Studio Code)$" space=3
 
 # Space 4

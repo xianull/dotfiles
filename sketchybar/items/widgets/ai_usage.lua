@@ -46,7 +46,7 @@ if catalog_file then
   catalog_file:close()
 end
 if #CATALOG == 0 then -- 目录文件丢了也别让整条栏起不来
-  add_provider("cursor", "Cursor", "https://cursor.com/dashboard?tab=usage")
+  add_provider("cursor", "Grok Build", "https://cursor.com/dashboard/usage")
   add_provider("grok", "Grok", "https://grok.com/?_s=usage")
 end
 local DEFAULT_ORDER = { "cursor", "grok" }
@@ -587,17 +587,10 @@ if stub then
   members[#members + 1] = stub.name
 end
 
-local capset = settings.capsule or {}
 local bracket = sbar.add("bracket", "widgets.ai_usage.bracket", members, {
   padding_left = 0,
   padding_right = 0,
-  background = {
-    color = colors.with_alpha(colors.bg1, capset.bg_alpha or 0.32),
-    border_width = 1,
-    border_color = colors.with_alpha(colors.white, capset.border_alpha or 0.08),
-    corner_radius = capset.corner_radius or 12,
-    height = capset.height or 30,
-  },
+  background = require("helpers.capsule")("ai"),
   popup = {
     align = "center",
     height = popup.GAP,

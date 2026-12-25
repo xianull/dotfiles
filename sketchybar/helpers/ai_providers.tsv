@@ -1,9 +1,9 @@
 # SketchyBar AI 用量 provider 目录 —— Lua（items/widgets/ai_usage.lua）和 Python（helpers/ai_usage.py）读同一份。
 # 列：id <TAB> 显示名 <TAB> 来源 <TAB> 「打开用量页」网址
-# 来源：native = 自己抓（Cursor / Grok / OpenCode Go：读 OpenCode CLI 的 auth.json 里的 key；Kiro：调 `kiro-cli chat /usage`）；local = 读本机缓存（Claude：OMC HUD 的额度缓存 + codexbar cost 的本地花费）；codexbar = 调 `codexbar usage --provider <id>`（需要 CodexBar 里已配好登录）
+# 来源：native = 自己抓（Grok Build（原 Cursor，2026-11-30 改名，id 和数据接口没变）/ Grok / OpenCode Go：读 OpenCode CLI 的 auth.json 里的 key；Kiro：调 `kiro-cli chat /usage`）；local = 读本机缓存（Claude：OMC HUD 的额度缓存 + codexbar cost 的本地花费）；codexbar = 调 `codexbar usage --provider <id>`（需要 CodexBar 里已配好登录）
 # 加一家订阅 = 加一行；id 必须是 `codexbar usage --provider` 认识的名字，图标放 helpers/ai_icons/<id>_bar.png
 # 显示哪些由 ../ai_usage.conf 决定（设置页里点开关就是改它）
-cursor	Cursor	native	https://cursor.com/dashboard?tab=usage
+cursor	Grok Build	native	https://cursor.com/dashboard/usage
 grok	Grok	native	https://grok.com/?_s=usage
 codex	Codex	codexbar	https://chatgpt.com/codex/settings/usage
 claude	Claude	local	https://claude.ai/settings/usage

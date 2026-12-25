@@ -77,13 +77,15 @@ end
 -- Current mode state
 local show_light_mode = get_mode_preference()
 
--- 方案（布局）：点一下轮换，等同于命令行 sbar-layout。配色在下面单独切
+-- 方案（布局）：点一下，分隔线下面的主题行换成布局行，再点换回来
+local layout = require("helpers.layout")
+local build_theme_rows, build_layout_rows
 local layout_row = sbar.add("item", "theme.layout", {
   position = "popup." .. apple_bracket.name,
   background = popup.ROW,
   icon = { string = "布局", color = colors.white, font = { size = 13.0 }, width = MENU_W / 2, align = "left", padding_left = popup.INSET },
   label = {
-    string = require("helpers.layout").name .. "  ⇄",
+    string = layout.name .. "  ⇄",
     color = colors.grey,
     font = { size = 11.0 },
     width = MENU_W / 2,
@@ -92,8 +94,7 @@ local layout_row = sbar.add("item", "theme.layout", {
   },
 })
 layout_row:subscribe("mouse.clicked", function()
-  close_popup()
-  sbar.exec(os.getenv("HOME") .. "/.config/sketchybar/scripts/sbar-layout")
+  if theme_rows == "layout" then build_theme_rows() else build_layout_rows() end
 end)
 
 -- AI 用量：哪些订阅显示在栏上（设置页由 items/widgets/ai_usage.lua 提供，这里只负责打开它）
@@ -177,45 +178,65 @@ end
 
 -- 主题行：右键打开时才建、只建当前明 / 暗那一组，关掉就删。
 -- 以前 45 个常驻：sketchybar 2.24 每个组件一个窗口，重载时都要重建
-local function create_theme_item(key, current)
-  local scheme = color_schemes.schemes[key]
-  local is_selected = (key == current)
+local function add_row(key, title, selected, dot, on_click)
   local item = sbar.add("item", "theme.row." .. key, {
     position = "popup." .. apple_bracket.name,
     background = popup.ROW,
     icon = {
-      string = is_selected and "●" or "○",
-      color = scheme.light and scheme.orange or scheme.blue,
+      string = selected and "●" or "○",
+      color = dot,
       font = { size = 9.0 },
       padding_left = popup.INSET,
       padding_right = 0,
     },
     label = {
-      string = scheme.name,
-      color = is_selected and colors.white or colors.grey,
+      string = title,
+      color = selected and colors.white or colors.grey,
       font = { size = 13.0 },
       padding_left = 4,
     },
   })
   item:subscribe("mouse.clicked", function()
-    color_schemes.save_current_scheme(key)
     close_popup()
-    sbar.exec(RESTART)
+    on_click()
   end)
 end
 
-local function build_theme_rows()
+-- 这些行是后加的，底部留白跟着它们一起建、一起删
+local function end_rows()
+  popup.gap(apple_bracket.name, "theme.row.gap")
+end
+
+build_theme_rows = function()
   drop_theme_rows()
-  theme_rows = true
+  theme_rows = "theme"
+  wallpaper_row:set({ drawing = true })
   local current = color_schemes.get_current_scheme()
   for _, key in ipairs(show_light_mode and light_themes or dark_themes) do
-    create_theme_item(key, current)
+    local scheme = color_schemes.schemes[key]
+    add_row(key, scheme.name, key == current, scheme.light and scheme.orange or scheme.blue, function()
+      color_schemes.save_current_scheme(key)
+      sbar.exec(RESTART)
+    end)
   end
-  popup.gap(apple_bracket.name, "theme.row.gap") -- 主题行是后加的，底部留白跟着它们一起建、一起删
+  end_rows()
+end
+
+build_layout_rows = function()
+  drop_theme_rows()
+  theme_rows = "layout"
+  wallpaper_row:set({ drawing = false })
+  for _, l in ipairs(layout.all) do
+    add_row(l[1], l[2] .. "  " .. l[1], l[1] == layout.name, colors.green, function()
+      sbar.exec(os.getenv("HOME") .. "/.config/sketchybar/scripts/sbar-layout " .. l[1])
+    end)
+  end
+  end_rows()
 end
 
 -- Mode toggle click handler：弹窗开着就换成另一组
 mode_toggle:subscribe("mouse.clicked", function()
+  if theme_rows == "layout" then return build_theme_rows() end -- 正列着布局：先换回主题，不动深浅
   show_light_mode = not show_light_mode
   save_mode_preference(show_light_mode)
 

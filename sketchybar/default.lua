@@ -49,7 +49,7 @@ sbar.default({
       shadow = { drawing = true },
     },
     blur_radius = 50,
-    y_offset = 6,
+    y_offset = (settings.popup or {}).y_offset or 6,
   },
   padding_left = 5,
   padding_right = 5,

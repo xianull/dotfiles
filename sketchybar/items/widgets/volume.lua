@@ -153,7 +153,7 @@ local volume_slider = sbar.add("slider", slider_width, {
     background = {
       height = 5,
       corner_radius = 3,
-      color = colors.bg2,
+      color = colors.with_alpha(colors.white, 0.15), -- 不用 bg2：有的方案胶囊就是 bg2，底槽会看不见
     },
     knob = {
       string = "􀀁",
@@ -491,19 +491,12 @@ echo "VOL|$(osascript -e 'get volume settings' 2>/dev/null)"
 end
 
 -- Shared bracket: volume + battery（系统岛）
-local cap = settings.capsule or {}
 sbar.add("bracket", "widgets.volume_battery.bracket", {
   "widgets.battery",
   volume_icon.name,
   volume_slider.name,
 }, {
-  background = {
-    color = colors.with_alpha(colors.bg1, cap.bg_alpha or 0.32),
-    border_width = 1,
-    border_color = colors.with_alpha(colors.white, cap.border_alpha or 0.08),
-    corner_radius = cap.corner_radius or 12,
-    height = cap.height or 30,
-  },
+  background = require("helpers.capsule")("audio"),
 })
 
 sbar.add("item", "widgets.volume_battery.padding", {

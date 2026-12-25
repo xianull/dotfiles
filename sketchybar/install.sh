@@ -9,7 +9,8 @@ brew install lua nowplaying-cli jq switchaudio-osx cava
 
 ## 应用图标字体
 mkdir -p "$HOME/Library/Fonts"
-curl -fsSL https://github.com/kvndrsslr/sketchybar-app-font/releases/download/v2.0.28/sketchybar-app-font.ttf \
+# 版本要和 helpers/app_icons.lua 开头写的一致，两个一起升
+curl -fsSL https://github.com/kvndrsslr/sketchybar-app-font/releases/download/v3.0.57/sketchybar-app-font.ttf \
     -o "$HOME/Library/Fonts/sketchybar-app-font.ttf"
 
 # SbarLua (must match Homebrew lua; rebuild after `brew upgrade lua`)

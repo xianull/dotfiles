@@ -78,7 +78,6 @@ local toggle = sbar.add("item", "widgets.sys_toggle", {
 island.toggle = toggle
 
 -- Shared bracket: cpu_temp + cpu + memory + gpu + wifi + toggle（系统岛）
-local cap = settings.capsule or {}
 local wifi_bracket = sbar.add("bracket", "widgets.cpu_wifi.bracket", {
   "widgets.cpu_temp",
   "widgets.cpu",
@@ -89,13 +88,7 @@ local wifi_bracket = sbar.add("bracket", "widgets.cpu_wifi.bracket", {
   wifi_down.name,
   toggle.name,
 }, {
-  background = {
-    color = colors.with_alpha(colors.bg1, cap.bg_alpha or 0.32),
-    border_width = 1,
-    border_color = colors.with_alpha(colors.white, cap.border_alpha or 0.08),
-    corner_radius = cap.corner_radius or 12,
-    height = cap.height or 30,
-  },
+  background = require("helpers.capsule")("system"),
   popup = { align = "center", height = popup.GAP }
 })
 popup.gap(wifi_bracket.name)
