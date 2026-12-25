@@ -24,3 +24,10 @@ end
 for _, p in ipairs({ "cpu", "gpu", "memory", "wifi", "sys_toggle", "wechat", "qq" }) do
   sbar.set("/^widgets\\." .. p .. "/", { display = 1 })
 end
+-- 专注组同样只放主屏。写全名：前缀会连弹窗里的行一起匹配到
+for _, n in ipairs({
+  "pomodoro.ring", "pomodoro", "pomodoro.time", "pomodoro.bracket",
+  "obsidian_todos", "obsidian_todos.bracket", "focus.bracket", "focus.padding",
+}) do
+  sbar.set("widgets." .. n, { display = 1 })
+end

@@ -97,3 +97,12 @@ local guard = sbar.add("item", "display_guard", {
   width = 0,
 })
 guard:subscribe({ "display_change", "system_woke" }, refresh_displays)
+
+-- launchd 只看护 sketchybar 主进程；lua 配置进程被误杀后栏会停在旧数据上（2026-12-25 冻了 7 小时）。
+-- 这个 script 由 sketchybar 自己跑，不经过 lua，所以 lua 死了照样能发现并重启。
+sbar.add("item", "lua_guard", {
+  drawing = false,
+  updates = true,
+  update_freq = 60,
+  script = [[pgrep -qf '^lua .*/sketchybarrc' || launchctl kickstart -k "gui/$(id -u)/sh.brew.sketchybar"]],
+})

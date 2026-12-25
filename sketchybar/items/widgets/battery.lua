@@ -10,7 +10,7 @@ local battery = sbar.add("item", "widgets.battery", {
       size = 19.0,
     }
   },
-  label = { font = { family = settings.font.numbers } },
+  label = { font = { family = settings.font.numbers, size = 12.0 } },
   update_freq = 180,
   popup = { align = "center", height = 24 }
 })
