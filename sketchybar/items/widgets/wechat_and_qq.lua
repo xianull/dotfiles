@@ -8,20 +8,20 @@ local M = {}
 M.qq = sbar.add("item", "widgets.qq", {
 	position = "right",
 	icon = {
+		string = icons.qq,
 		font = { family = settings.font.icons, size = 16.0 }, -- Nerd 字形：写死字体，别靠系统回退（装了别的 NF 会被换成小图标）
 	},
-	label = { font = { family = settings.font.numbers } },
-	update_freq = 5,
-	-- drawing = true,
+	label = { font = { family = settings.font.numbers }, drawing = false },
 })
 
 M.wechat = sbar.add("item", "widgets.wechat", {
 	position = "right",
 	icon = {
+		string = icons.wechat,
 		font = { family = settings.font.icons, size = 19.0 },
 	},
-	label = { font = { family = settings.font.numbers } },
-	update_freq = 5,
+	label = { font = { family = settings.font.numbers }, drawing = false },
+	update_freq = 5, -- 微信和 QQ 的角标都在它的 routine 里一起查
 })
 
 -- Background around wechat + qq（系统岛）
@@ -53,57 +53,26 @@ local function status_label(out)
 	return num
 end
 
+-- 两个角标一次查完（原来两个组件各自每 5s 起一个 lsappinfo）；角标没变就不 set，不重画
+local last = {}
+local function show(item, out)
+	local num = status_label(out)
+	if last[item.name] == (num or false) then
+		return
+	end
+	last[item.name] = num or false
+	item:set({ label = { string = num or "", drawing = num ~= nil } })
+end
+
 M.wechat:subscribe({ "routine", "power_source_change", "system_woke" }, function()
-	sbar.exec("lsappinfo info -only StatusLabel com.tencent.xinWeChat", function(out)
-		local icon = icons.wechat
-		local notify_num = status_label(out)
-
-		if notify_num == nil then
-			M.wechat:set({
-				icon = {
-					string = icon,
-					color = colors.white,
-				},
-				label = { drawing = false },
-			})
-			sbar.exec("sketchybar --trigger wechat_notify_trigger POPUP=false")
-		else
-			M.wechat:set({
-				icon = {
-					string = icon,
-					color = colors.white,
-				},
-				label = { string = notify_num, drawing = true },
-			})
-			sbar.exec("sketchybar --trigger wechat_notify_trigger POPUP=true")
+	sbar.exec(
+		"lsappinfo info -only StatusLabel com.tencent.xinWeChat; echo '|'; lsappinfo info -only StatusLabel com.tencent.qq",
+		function(out)
+			local wechat, qq = coerce.text(out):match("^(.-)|(.*)$")
+			show(M.wechat, wechat)
+			show(M.qq, qq)
 		end
-	end)
-end)
-
-M.qq:subscribe({ "routine", "power_source_change", "system_woke" }, function()
-	sbar.exec("lsappinfo info -only StatusLabel com.tencent.qq", function(out)
-		local icon = icons.qq
-		local notify_num = status_label(out)
-
-		if notify_num == nil then
-			M.qq:set({
-				icon = {
-					string = icon,
-					color = colors.white,
-				},
-				label = { drawing = false },
-			})
-		else
-			M.qq:set({
-				icon = {
-					string = icon,
-					color = colors.white,
-					drawing = true,
-				},
-				label = { string = notify_num, drawing = true },
-			})
-		end
-	end)
+	)
 end)
 
 -- Click to focus/launch apps using stable bundle IDs

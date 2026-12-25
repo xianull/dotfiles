@@ -15,26 +15,16 @@ local popup_open = false
 -- Pure Lua resolver — never io.popen during load (pclose blocks sketchybarrc)
 local vault_res = require("helpers.obsidian_vault")
 local VAULT_NAME = vault_res.name()
+local CACHE = vault_res.path() .. "/Settings/cache/today-focus.json"
 
-local function open_home()
-  local cmd = string.format(
-    [[export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"; python3 -c 'import subprocess,urllib.parse,sys; v=sys.argv[1]; uri="obsidian://open?vault="+urllib.parse.quote(v)+"&file="+urllib.parse.quote("Settings/🏠Home.md"); subprocess.run(["open", uri])' %q]],
-    VAULT_NAME
-  )
-  sbar.exec(cmd)
+-- URL 编码在 Lua 里做：命令行是纯 ASCII（不怕中文路径），也不用每次点击起一个 python
+local function uri_escape(str)
+  return (str:gsub("[^%w%-%._~]", function(c) return string.format("%%%02X", c:byte()) end))
 end
 
 local function open_note(path)
-  if not path or path == "" then
-    open_home()
-    return
-  end
-  local cmd = string.format(
-    [[export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"; python3 -c 'import subprocess,urllib.parse,sys; v,p=sys.argv[1],sys.argv[2]; uri="obsidian://open?vault="+urllib.parse.quote(v)+"&file="+urllib.parse.quote(p); subprocess.run(["open", uri])' %q %q]],
-    VAULT_NAME,
-    path
-  )
-  sbar.exec(cmd)
+  if not path or path == "" then path = "Settings/🏠Home.md" end
+  sbar.exec(string.format("open 'obsidian://open?vault=%s&file=%s'", uri_escape(VAULT_NAME), uri_escape(path)))
 end
 
 local function fmt_mmss(sec)
@@ -209,30 +199,25 @@ local function apply_lines(raw)
         },
       })
     elseif line:match("^FOCUS\t") then
-      -- FOCUS\tmode\trunning\trem\tlabel
+      -- FOCUS\tmode\trunning\trem\tlabel   (mode: task | mindfulness | pomodoro | break)
       local mode, running, rem, label =
         line:match("^FOCUS\t(.-)\t(.-)\t(.-)\t(.*)$")
       if mode and mode ~= "idle" then
         has_focus = true
-        local run = running == "1"
-        local kind = mode == "mindfulness" and "正念"
-          or (mode == "break" and "休息" or "专注")
-        local prefix = run and "▶" or "⏸"
-        local title = (label and label ~= "" and label) or kind
-        local time_s = fmt_mmss(tonumber(rem) or 0)
-        local ic = (mode == "mindfulness" or mode == "task")
-          and (colors.blue or colors.white)
-          or (colors.green or colors.white)
+        local kind = mode == "mindfulness" and "正念" or (mode == "break" and "休息" or "专注")
+        -- 纯番茄没有标题、正念的标题就是「正念」：不再显示成「专注 · pomodoro」「正念 · 正念」
+        local text = kind .. " · " .. fmt_mmss(rem)
+        if label ~= "" and label ~= kind then
+          text = string.format("%s · %s · %s", kind, label, fmt_mmss(rem))
+        end
         M.focus_row:set({
           drawing = true,
           icon = {
-            string = prefix,
-            color = ic,
+            string = running == "1" and "▶" or "⏸",
+            -- 和 bar 上番茄钟同色：休息绿，其余蓝
+            color = mode == "break" and colors.green or colors.blue,
           },
-          label = {
-            string = string.format("%s · %s · %s", kind, title, time_s),
-            color = colors.white,
-          },
+          label = { string = text, color = colors.white },
         })
       end
     elseif line:match("^ITEM\t") and i <= MAX_ITEMS then
@@ -293,39 +278,36 @@ local function apply_lines(raw)
   return count
 end
 
+local function paint_label(today, overdue)
+  -- 有过期：今日·过期（红）；仅今日：数字（蓝）；空：·（灰）
+  local label, color = "·", colors.grey
+  if overdue > 0 then
+    label, color = today .. "·" .. overdue, colors.red
+  elseif today > 0 then
+    label, color = tostring(today), colors.blue
+  end
+  M.todo:set({
+    label = { string = label, color = color, max_chars = 8 },
+    icon = { color = color },
+  })
+end
+
+-- 平时直接读 Home 导出的 today-focus.json（纯 Lua，不起进程；原来每分钟 bash + 两个 python）。
+-- 不是今天的（跨天、Home 还没开过）才跑脚本：它会全库扫一遍并把今天的缓存写好，下一次又走快路径
 local function refresh_label()
-  -- label formats from helper:
-  --   !!7·1  → 有过期：今日7 · 过期1（红色）
-  --   7      → 仅今日
-  --   ·      → 空
-  -- 注意：旧 fallback 曾输出 !!1（只有过期数），会显示成裸 "1"
-  sbar.exec(string.format("%q label", SCRIPT), function(label)
-    label = coerce.text(label):gsub("%s+$", ""):gsub("^\n+", ""):gsub("\n.*", "")
-    local color = colors.white
-    local overdue_only = false
-    if label:match("^!!") then
-      color = colors.red
-      label = label:gsub("^!!", "")
-      -- 规范化：若只有数字且像「仅过期」旧格式，加标记避免误解
-      if label:match("^%d+$") then
-        overdue_only = true
-        label = "0·" .. label
-      end
-    elseif label == "·" or label == "0" or label == "" then
-      color = colors.grey
-      if label == "" or label == "0" then label = "·" end
-    else
-      color = colors.blue or colors.white
-    end
-    M.todo:set({
-      label = {
-        string = label,
-        color = color,
-        -- 今日·过期 略宽一点，避免 7·1 被裁切
-        max_chars = 8,
-      },
-      icon = { color = color },
-    })
+  local f = io.open(CACHE, "r")
+  local raw = f and f:read("*a") or ""
+  if f then f:close() end
+  if raw:match('"date"%s*:%s*"([%d%-]+)"') == os.date("%Y-%m-%d") then
+    -- 只认数字值："kind": "today" 这种字符串值后面跟的是逗号，匹配不上
+    return paint_label(
+      tonumber(raw:match('"today"%s*:%s*(%d+)')) or 0,
+      tonumber(raw:match('"overdue"%s*:%s*(%d+)')) or 0
+    )
+  end
+  sbar.exec(string.format("%q json 0", SCRIPT), function(t)
+    if type(t) ~= "table" then t = {} end -- sbar.exec 把 JSON 输出解成 table
+    paint_label(tonumber(t.today) or 0, tonumber(t.overdue) or 0)
   end)
 end
 

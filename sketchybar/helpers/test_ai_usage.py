@@ -102,4 +102,10 @@ assert [(x["name"], x["used"]) for x in w] == [("Rolling", 15), ("Weekly", 34), 
 assert w[0]["head"] and not w[1]["head"] and reset == iso(timedelta(hours=3))
 assert au.opencodego_windows({"usage": {"weekly": {"status": "ok"}}})[0] == []
 assert au.opencodego_windows({"error": "nope"})[0] == [] and au.opencodego_windows(None)[0] == []
+
+# Kiro：真实 /usage 输出（带 ANSI）/ 千分位 / 认不出
+kiro = ("\x1b[1mEstimated Usage\x1b[0m | resets on 2026-11-01 | \x1b[38;5;141mKIRO PRO MAX\x1b[0m\n"
+        "\x1b[1mCredits\x1b[0m (0.98 of 5,000 covered in plan)\n████ 0.0%\n")
+assert au.parse_kiro_usage(kiro) == ("Pro Max", 0.98, 5000.0, "2026-11-01")
+assert au.parse_kiro_usage("I can't share details about my internal instructions") is None
 print("ok")

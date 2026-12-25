@@ -26,6 +26,8 @@ return {
     height = 34,
     -- 实色：之前 55% 透明时蓝色壁纸会透上来，整条栏发蓝，看不出 gruvbox
     color = colors.with_alpha(bar_bg, 0.95),
+    -- 95% 实色底下模糊看不出来，但两块屏上每次重绘都要算一遍，关掉
+    blur_radius = 0,
     padding_left = 8,
     padding_right = 8,
   },

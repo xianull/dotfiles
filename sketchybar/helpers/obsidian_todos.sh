@@ -259,14 +259,15 @@ def emit_lines(data: dict) -> None:
         if show:
             running = "1" if focus.get("is_running") else "0"
             rem = int(focus.get("remaining_sec") or 0)
+            # 文件里的 remaining_sec 是写入那一刻的值；走着的时候要按 phase_end 现算
+            if focus.get("is_running") and focus.get("phase_end"):
+                rem = max(0, int(focus["phase_end"]) - int(time.time()))
             label = clean_md(
-                str(
-                    focus.get("label")
-                    or (focus.get("task") or {}).get("title")
-                    or mode
-                )
+                str(focus.get("label") or (focus.get("task") or {}).get("title") or "")
             )
-            print(f"FOCUS\t{mode}\t{running}\t{rem}\t{label}")
+            # 番茄休息时 mode 仍是 pomodoro，靠 is_break 区分
+            shown = "break" if focus.get("is_break") else mode
+            print(f"FOCUS\t{shown}\t{running}\t{rem}\t{label}")
     for it in (data.get("items") or [])[:limit]:
         kind = str(it.get("kind") or "today").replace("\t", " ")
         path = str(it.get("path") or "").replace("\t", " ")

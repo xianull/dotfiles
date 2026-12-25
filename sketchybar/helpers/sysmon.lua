@@ -57,4 +57,31 @@ function M.idle(item)
   item:set({ graph = { color = colors.grey }, label = { string = "--%", color = colors.grey } })
 end
 
+-- 岛上的数据都来自一个 C provider（event_providers/sys_load）：每 2s 读一次 cpu / 内存 / gpu / 温度 / 网速，
+-- 只发一个 sys_update。每个组件都订阅（sketchybar 只给显示着的组件发：栏隐藏时整岛不跑，收起时还有内存在收），
+-- 同一拍只处理第一次，把各组件的 set / push 打成一条消息，岛每拍只重画一次。
+local watchers = {}
+local last_seq
+local function on_update(env)
+  if env.seq == last_seq then
+    return
+  end
+  last_seq = env.seq
+  sbar.begin_config()
+  for _, f in ipairs(watchers) do
+    f(env)
+  end
+  sbar.end_config()
+end
+
+function M.watch(item, fn)
+  if #watchers == 0 then
+    -- 旧的 cpu_load / network_load 也一起杀掉：重启后 launchd 名下还挂着上一轮的
+    sbar.exec("killall sys_load cpu_load network_load >/dev/null 2>&1; $CONFIG_DIR/helpers/event_providers/sys_load/bin/sys_load sys_update 2.0 en0")
+    sbar.add("event", "sys_update")
+  end
+  watchers[#watchers + 1] = fn
+  item:subscribe("sys_update", on_update)
+end
+
 return M

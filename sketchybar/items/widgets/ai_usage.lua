@@ -372,6 +372,17 @@ for idx = #ORDER, 1, -1 do
     },
   })
 
+  items[id] = item
+end
+
+-- 详情弹窗按需建：点开哪家才建它那 ~39 行，关掉就删。
+-- sketchybar 2.24 每个组件每块屏一个窗口，6 家常驻就是近 500 个窗口，重载要忙好几分钟。
+local close_popup
+local function build_rows(id)
+  if popups[id] then
+    return popups[id]
+  end
+  local spec = PROVIDERS[id]
   pop_gap(spec.name, spec.name .. ".gap_top"):set({ drawing = true })
   local rows = {
     header = pop_item(spec.name, spec.name .. ".header", {
@@ -514,7 +525,7 @@ for idx = #ORDER, 1, -1 do
   end)
   rows.open:subscribe("mouse.clicked", function()
     sbar.exec("open " .. spec.url)
-    item:set({ popup = { drawing = false } })
+    close_popup(id)
   end)
 
   local function cycle_cost()
@@ -526,8 +537,22 @@ for idx = #ORDER, 1, -1 do
   rows.cost_title:subscribe("mouse.clicked", cycle_cost)
   rows.cost_chart:subscribe("mouse.clicked", cycle_cost)
 
-  items[id] = item
   popups[id] = rows
+  return rows
+end
+
+-- 一条正则删光这家的弹窗行（都叫 widgets.<id>.*）；不靠 query，sketchybar 忙的时候查询会超时
+local function drop_rows(id)
+  if not popups[id] then
+    return
+  end
+  popups[id] = nil
+  sbar.remove("/^" .. (PROVIDERS[id].name:gsub("%.", "\\.")) .. "\\./")
+end
+
+close_popup = function(id)
+  items[id]:set({ popup = { drawing = false } })
+  drop_rows(id)
 end
 
 -- 一家都没开时胶囊里只剩一个入口，不然设置页没地方点出来
@@ -692,8 +717,8 @@ for _, id in ipairs(CATALOG) do
 end
 
 open_settings = function()
-  for _, other in pairs(items) do
-    other:set({ popup = { drawing = false } })
+  for other in pairs(items) do
+    close_popup(other)
   end
   bracket:set({ popup = { drawing = "toggle" } })
 end
@@ -744,6 +769,9 @@ apply = function(row)
   end
 
   local p = popups[row.id]
+  if not p then
+    return
+  end
   local plan = row.plan or ""
   local prefix = spec.title .. " "
   if plan:sub(1, #prefix) == prefix then
@@ -1019,7 +1047,9 @@ force_refresh = function(id)
     return
   end
   forcing[id] = true
-  popups[id].header:set({ label = { string = "刷新中…" } })
+  if popups[id] then
+    popups[id].header:set({ label = { string = "刷新中…" } })
+  end
   sbar.exec(SCRIPT .. " " .. id .. " --force", function(result)
     forcing[id] = nil
     local row = parse_output(result)[id]
@@ -1033,19 +1063,22 @@ end
 
 local function toggle_popup(id)
   local item = items[id]
-  local drawing = item:query().popup.drawing == "off"
-  item:set({ popup = { drawing = drawing } })
-  if drawing then
-    if latest[id] then -- 打开时先把“xx 前已更新”算到现在，刷新结果回来再覆盖
-      popups[id].open:set({ label = { string = age_text(latest[id].fetched) } })
-    end
-    for other, other_item in pairs(items) do
-      if other ~= id then
-        other_item:set({ popup = { drawing = false } })
-      end
-    end
-    refresh()
+  -- 行只在弹窗开着时存在，所以有行 = 开着。别 query：弹窗没行时 sketchybar 的查询结果里根本没有 popup 字段
+  if popups[id] then
+    close_popup(id)
+    return
   end
+  for other in pairs(items) do
+    if other ~= id then
+      close_popup(other)
+    end
+  end
+  build_rows(id)
+  if latest[id] then -- 用缓存先画好（“xx 前已更新”也算到现在），刷新结果回来再覆盖
+    apply(latest[id])
+  end
+  item:set({ popup = { drawing = true } })
+  refresh()
 end
 
 for _, id in ipairs(ORDER) do
@@ -1058,7 +1091,7 @@ for _, id in ipairs(ORDER) do
     end
   end)
   item:subscribe("mouse.exited.global", function()
-    item:set({ popup = { drawing = false } })
+    close_popup(id)
   end)
 end
 
@@ -1106,5 +1139,11 @@ end
 
 tint_bar_icons()
 refresh()
+
+-- 只放主屏（1 号屏，带菜单栏的那块；写 "main" 会算成第 0 位，哪都不显示）：副屏栏只留苹果 / 空间 / 前台应用 / 日期 / 电量（弹窗行跟着父组件走）
+sbar.set("/^widgets\\.ai_usage\\./", { display = 1 })
+for _, id in ipairs(ORDER) do
+  sbar.set(PROVIDERS[id].name, { display = 1 })
+end
 
 return items

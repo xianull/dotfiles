@@ -17,6 +17,14 @@ set -euo pipefail
 
 MODE="${1:-path}"
 
+# 结果缓存到 obsidian.json 变了（打开/切换库）为止：平时 cat 一下就返回，不用每次起 python（约 45ms）
+CFG="$HOME/Library/Application Support/obsidian/obsidian.json"
+CACHE="${TMPDIR:-/tmp}/obsidian_vault.$MODE.$UID"
+if [ -z "${OBSIDIAN_VAULT:-}" ] && [ -s "$CACHE" ] && [ "$CACHE" -nt "$CFG" ]; then
+  hit="$(cat "$CACHE")"
+  if [ "$MODE" = name ] || [ -d "$hit" ]; then printf '%s\n' "$hit"; exit 0; fi
+fi
+
 PYTHON3=""
 for c in /opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3; do
   if [ -x "$c" ]; then PYTHON3="$c"; break; fi
@@ -46,7 +54,7 @@ if [ -z "$PYTHON3" ]; then
 fi
 
 export OBSIDIAN_VAULT_MODE="$MODE"
-exec "$PYTHON3" - <<'PY'
+out="$("$PYTHON3" - <<'PY'
 from __future__ import annotations
 
 import json
@@ -154,3 +162,9 @@ def main() -> int:
 
 raise SystemExit(main())
 PY
+)"
+printf '%s\n' "$out"
+# 设了 OBSIDIAN_VAULT 的结果不缓存，免得污染默认查找
+if [ -z "${OBSIDIAN_VAULT:-}" ] && [ -n "$out" ]; then
+  printf '%s\n' "$out" > "$CACHE.$$" && mv -f "$CACHE.$$" "$CACHE"
+fi

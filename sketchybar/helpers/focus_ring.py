@@ -30,7 +30,10 @@ def write_png(path: Path, rgba: bytes, w: int, h: int) -> None:
     data += chunk(b"IHDR", ihdr)
     data += chunk(b"IDAT", zlib.compress(raw, 9))
     data += chunk(b"IEND", b"")
-    path.write_bytes(data)
+    # 先写临时文件再换名：被杀在半路也不会在缓存里留半张图
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_bytes(data)
+    tmp.replace(path)
 
 
 def parse_hex(s: str):
@@ -42,7 +45,7 @@ def parse_hex(s: str):
     return int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16)
 
 
-def draw_ring(percent: float, color_hex: str = "FF9F0A", size: int = 28) -> bytes:
+def draw_ring(percent: float, color_hex: str = "FF9F0A", size: int = 44) -> bytes:
     """Crisper ring with soft AA; progress starts at 12 o'clock, clockwise."""
     percent = max(0.0, min(100.0, float(percent)))
     r, g, b = parse_hex(color_hex)
@@ -101,7 +104,7 @@ def main(argv=None) -> int:
     percent = float(argv[0]) if argv else 0
     color = argv[1] if len(argv) > 1 else "FF9F0A"
     out = Path(argv[2] if len(argv) > 2 else "/tmp/sbar_focus_ring.png")
-    size = 28
+    size = 44  # 2x：bar 里按 0.5 倍显示成 22pt，Retina 上 1:1
     rgba = draw_ring(percent, color, size)
     write_png(out, rgba, size, size)
     print(str(out))

@@ -33,7 +33,6 @@ end
 
 -- Hidden unless the focused window is in a yabai stack.
 local stack = sbar.add("item", "front_app.stack", {
-  display = "active",
   drawing = false,
   padding_left = 8,
   padding_right = 2,
@@ -48,8 +47,8 @@ local stack = sbar.add("item", "front_app.stack", {
   background = { drawing = false },
 })
 
+-- 栏只在主屏（bar.lua），不再跟 active 屏：焦点在副屏时名字也留在主屏栏上
 front_app = sbar.add("item", "front_app", {
-  display = "active",
   padding_left = 8,
   padding_right = 10,
   icon = {
@@ -101,9 +100,11 @@ local function apply_app(app, animate)
       })
     end)
   else
+    -- 只换文字不碰颜色：系统事件那次刚开始淡入，yabai 回调紧跟着来（changed=false），
+    -- 原来在这里直接设成白色，把淡入截成「闪一下暗再跳亮」
     front_app:set({
-      icon = { string = icon, color = colors.white },
-      label = { string = app, color = colors.white },
+      icon = { string = icon },
+      label = { string = app },
     })
   end
 end
@@ -116,7 +117,11 @@ local function apply_stack(idx, total)
   })
 end
 
+-- 自家的后台小程序（歌词下面的波形浮层）启动那一下，系统会报一次「切到前台」，不要显示它的名字
+local IGNORE_APPS = { viz_overlay = true }
+
 local function refresh(env)
+  if env and env.SENDER == "front_app_switched" and IGNORE_APPS[env.INFO] then return end
   if env and env.INFO and env.INFO ~= "" and env.SENDER == "front_app_switched" then
     last_env_app = env.INFO
     apply_app(last_env_app, true)

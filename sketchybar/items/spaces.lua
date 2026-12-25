@@ -16,6 +16,8 @@ local active_bg = colors.with_alpha(
   (settings.spaces or {}).active_alpha or 0.35
 )
 local seen = {} -- [i] = { selected = bool, empty = bool }
+-- 三块屏 + 全屏 app 会超过 10 个桌面；不存在的编号 sketchybar 不画，多留几个不占位
+local MAX_SPACES = 16
 
 local function sync_visible(i)
   if not hide_empty or menu_mode.on then return end  -- 菜单模式下空间号要保持隐藏
@@ -25,7 +27,7 @@ local function sync_visible(i)
   sbar.set("space.padding." .. i, { drawing = show })
 end
 
-for i = 1, 10, 1 do
+for i = 1, MAX_SPACES, 1 do
   local space = sbar.add("space", "space." .. i, {
     space = i,
     icon = {
@@ -79,8 +81,11 @@ for i = 1, 10, 1 do
   space:subscribe("space_change", function(env)
     local selected = env.SELECTED == "true"
     seen[i] = seen[i] or {}
+    local was = seen[i].selected
     seen[i].selected = selected
     sync_visible(i)
+    -- 每次切空间 16 个都收到事件：选中状态没变的不做动画、不重设（只有离开和进入的两个会动）
+    if was == selected then return end
     -- 选中：轻蓝底 + 白字（贴系统强调）；动画更短更稳
     sbar.animate("tanh", 8, function()
       space:set({
@@ -117,7 +122,7 @@ end
 
 -- 退出菜单模式后，menus.lua 把空间号整体显示出来，再调这个按“隐藏空桌面”收一遍
 menu_mode.resync = function()
-  for i = 1, 10 do sync_visible(i) end
+  for i = 1, MAX_SPACES do sync_visible(i) end
 end
 
 local space_window_observer = sbar.add("item", {

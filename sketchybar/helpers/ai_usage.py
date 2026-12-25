@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -897,8 +898,31 @@ def cursor_state():
     return _cursor_state
 
 
+_cursor_token = False
+
+
+def cursor_token():
+    """优先用 cursor-agent 存在钥匙串里的令牌（JWT，用 cursor-agent 时自动续期）。
+    新版 Cursor IDE 把 state.vscdb 里的令牌加密了（`xxx:yy:密文`），拿去请求必 401；
+    只有它还是 JWT（两个点）时才用 IDE 那份兜底。每次运行只读一次"""
+    global _cursor_token
+    if _cursor_token is not False:
+        return _cursor_token
+    try:
+        t = subprocess.run(
+            ["security", "find-generic-password", "-s", "cursor-access-token", "-a", "cursor-user", "-w"],
+            capture_output=True, text=True, timeout=5,
+        ).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        t = ""
+    if t.count(".") != 2:
+        t = cursor_state().get("cursorAuth/accessToken") or ""
+    _cursor_token = t if t.count(".") == 2 else None
+    return _cursor_token
+
+
 def cursor_post(endpoint, body=None, timeout=20):
-    token = cursor_state().get("cursorAuth/accessToken")
+    token = cursor_token()
     if not token:
         return None
     req = urllib.request.Request(
@@ -1020,6 +1044,8 @@ def fetch_cursor():
     plan_usage = (data or {}).get("planUsage") or {}
     used = plan_usage.get("totalPercentUsed")
     if used is None:
+        row["hint"] = ("没有可用的 Cursor 令牌：终端里 cursor-agent login" if not cursor_token()
+                       else "Cursor 令牌失效：终端里跑一次 cursor-agent（会自动续期）")
         return row
 
     reset_iso = ms_to_iso((data or {}).get("billingCycleEnd"))
@@ -1085,8 +1111,10 @@ def codexbar_json(*args, timeout=14):
     if not exe:
         return None
     try:
+        # 后台 QoS（taskpolicy -b）：CodexBar 有的查询很吃 CPU，压低优先级，打开弹窗时不和前台抢
+        pre = ["/usr/sbin/taskpolicy", "-b"] if os.path.exists("/usr/sbin/taskpolicy") else []
         out = subprocess.run(
-            [exe, *args, "--format", "json", "--no-color"], capture_output=True, text=True, timeout=timeout,
+            [*pre, exe, *args, "--format", "json", "--no-color"], capture_output=True, text=True, timeout=timeout,
             stdin=subprocess.DEVNULL
         ).stdout
     except (OSError, subprocess.TimeoutExpired):
@@ -1240,12 +1268,53 @@ def claude_hud_usage():
     return row
 
 
+CLAUDE_COST_CACHE = CACHE.with_name("claude_cost.json")
+# `codexbar cost --provider claude` 要扫 ~/.claude/projects（2GB+、7 秒多、7 CPU 秒）：
+# 原来每次刷新都跑、6 秒超时必被杀，结果从没用上。现在半小时最多跑一次（成败都隔开），
+# 而且不在刷新里等：过期了就先用旧数，另起一个后台进程（taskpolicy -b：限 CPU / IO，不抢前台）去重算
+CLAUDE_COST_TTL = 1800
+
+
+def _read_claude_cost():
+    try:
+        return json.loads(CLAUDE_COST_CACHE.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def _write_claude_cost(c):
+    try:
+        CLAUDE_COST_CACHE.write_text(json.dumps(c))
+    except OSError:
+        pass
+
+
+def claude_daily_costs():
+    c = _read_claude_cost()
+    if time.time() - float(c.get("at") or 0) >= CLAUDE_COST_TTL:
+        _write_claude_cost({**c, "at": time.time()})  # 先占上：后台算完之前的刷新不再重复起进程
+        try:
+            subprocess.Popen(
+                ["/usr/sbin/taskpolicy", "-b", sys.executable, os.path.abspath(__file__), "--claude-cost-refresh"],
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
+            )
+        except OSError:
+            pass
+    return c.get("daily")
+
+
+def refresh_claude_cost():
+    """后台进程：跑完 codexbar cost 写回缓存（这次没拿到就留着上次的）"""
+    daily = (codexbar_json("cost", "--provider", "claude", timeout=60) or {}).get("daily")
+    _write_claude_cost({"at": time.time(), "daily": daily or _read_claude_cost().get("daily")})
+
+
 def fetch_claude():
     row = claude_hud_usage()
     if row is None:
         return fetch_codexbar("claude")  # 没装 OMC：退回 CodexBar（新版 CLI 上通常只剩本地花费）
     try:
-        set_costs(row, "claude", (codexbar_json("cost", "--provider", "claude", timeout=6) or {}).get("daily"))
+        set_costs(row, "claude", claude_daily_costs())
     except Exception:
         pass
     return row
@@ -1320,21 +1389,70 @@ def fetch_opencodego():
     return row
 
 
-FETCHERS = {"cursor": fetch_cursor, "grok": fetch_grok, "claude": fetch_claude, "opencodego": fetch_opencodego}
+KIRO_CLI = shutil.which("kiro-cli") or str(Path.home() / ".local/bin/kiro-cli")  # SketchyBar 的 PATH 里通常没有 ~/.local/bin
+KIRO_USAGE = re.compile(
+    r"Estimated Usage\s*\|\s*resets on (\d{4}-\d{2}-\d{2})\s*\|\s*(.+?)\s*\n.*?Credits\s*\(([\d.,]+) of ([\d.,]+)", re.S
+)
+
+
+def parse_kiro_usage(text):
+    """`kiro-cli chat /usage` 的输出 → (套餐名, 已用, 总额, 重置日)；认不出返回 None。"""
+    m = KIRO_USAGE.search(re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", text))
+    if not m:
+        return None
+    reset, plan, used, total = m.groups()
+    used, total = float(used.replace(",", "")), float(total.replace(",", ""))
+    return plan.replace("KIRO", "").strip().title(), used, total, reset
+
+
+def fetch_kiro():
+    """不经 CodexBar：它调的 `kiro-cli chat --no-interactive /usage` 在 2.x 默认的 v2 引擎下会把 /usage 当成
+    提问发给模型（要等十几秒，还拿不到额度）。v1 引擎里 /usage 是本地斜杠命令，5 秒内返回。"""
+    row = empty_provider("kiro", "error")
+    row["plan"] = CATALOG.get("kiro", {}).get("title", "Kiro")
+    try:
+        proc = subprocess.run(
+            [KIRO_CLI, "chat", "--no-interactive", "--agent-engine", "v1", "/usage"],
+            capture_output=True, text=True, timeout=14, stdin=subprocess.DEVNULL, cwd=CACHE.parent,  # 别在项目目录里留会话
+        )
+        out = proc.stdout + proc.stderr  # /usage 的表格打在 stderr 上
+    except FileNotFoundError:
+        row["hint"] = "没找到 kiro-cli"
+        return row
+    except (OSError, subprocess.TimeoutExpired):
+        row["hint"] = "kiro-cli 没有响应（超时）"
+        return row
+    parsed = parse_kiro_usage(out)
+    if not parsed:
+        row["hint"], row["share"] = "没读到额度", "终端运行 kiro-cli login"
+        return row
+    plan, used, total, day = parsed
+    end = datetime.fromisoformat(day).replace(tzinfo=timezone.utc)  # ponytail: 只给日期，按 UTC 零点算；起点按 30 天估，只影响节奏提示
+    start = end - timedelta(days=30)
+    win = make_window("Credits", used / total * 100 if total else 0.0, end.isoformat(), start.isoformat())
+    win["head"] = True
+    fill_windows(row, [win], start.isoformat(), end.isoformat())
+    row["plan"] = f"{row['plan']} {plan}".strip()
+    row["share"] = f"{used:,.2f} / {total:,.0f} credits"
+    return row
+
+
+FETCHERS = {"cursor": fetch_cursor, "grok": fetch_grok, "claude": fetch_claude, "opencodego": fetch_opencodego, "kiro": fetch_kiro}
+SLOW = ("kiro",)  # 原生但要起子进程（~5 秒）：和 CodexBar 那几家一样，成败都按 CB_TTL 隔开
 
 
 def row_fresh(cached, pid):
-    """缓存行还能不能直接用。原生源失败要尽快重试；CodexBar 那几家慢，成败都按 CB_TTL 隔开。"""
+    """缓存行还能不能直接用。原生源失败要尽快重试；CodexBar 那几家和 SLOW 慢，成败都按 CB_TTL 隔开。"""
     row = (cached.get("rows") or {}).get(pid)
     if not row:
         return False
-    codexbar = CATALOG.get(pid, {}).get("kind") == "codexbar"
-    if not codexbar and row.get("status") != "ok":
+    slow = CATALOG.get(pid, {}).get("kind") == "codexbar" or pid in SLOW
+    if not slow and row.get("status") != "ok":
         return False
     end = parse_iso(row.get("period_end"))
     if end and datetime.now(timezone.utc) >= end:
         return False
-    return time.time() - float(row.get("attempted") or row.get("fetched") or 0) < (CB_TTL if codexbar else TTL)
+    return time.time() - float(row.get("attempted") or row.get("fetched") or 0) < (CB_TTL if slow else TTL)
 
 
 def main():
@@ -1403,6 +1521,9 @@ def main():
 
 
 if __name__ == "__main__":
+    if "--claude-cost-refresh" in sys.argv:
+        refresh_claude_cost()
+        sys.exit(0)
     try:
         main()
     except BrokenPipeError:

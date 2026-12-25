@@ -2,10 +2,7 @@ local icons = require("icons")
 local colors = require("colors")
 local settings = require("settings")
 local island = require("items.widgets.sys_island")
-
--- Execute the event provider binary which provides the event "network_update"
--- for the network interface "en0", which is fired every 2.0 seconds.
-sbar.exec("killall network_load >/dev/null; $CONFIG_DIR/helpers/event_providers/network_load/bin/network_load en0 network_update 2.0")
+local sysmon = require("helpers.sysmon")
 
 local popup_width = 200
 
@@ -202,7 +199,8 @@ local function unpad(s)
   return ((s or ""):gsub("^0+(%d)", "%1"))
 end
 
-wifi_up:subscribe("network_update", function(env)
+-- en0 的网速和 cpu / 内存同一拍从 sys_load 来（见 helpers/sysmon.lua）
+sysmon.watch(wifi_up, function(env)
   -- 有流量用前景色，空闲变暗（方向看箭头，不再靠红 / 蓝区分）
   local up_color = (env.upload == "000 Bps") and colors.grey or colors.white
   local down_color = (env.download == "000 Bps") and colors.grey or colors.white
@@ -222,15 +220,25 @@ wifi_up:subscribe("network_update", function(env)
   })
 end)
 
+-- wifi_change 在网络配置抖动时一秒能来好几次（实测 30s 43 次），每次都起一个 ipconfig：
+-- 合并成 2s 内最多查一次，状态没变就不 set（不重画）
+local wifi_pending, wifi_connected = false, nil
 wifi:subscribe({"wifi_change", "system_woke"}, function(env)
-  sbar.exec("ipconfig getifaddr en0", function(ip)
-    local connected = not (ip == "")
-    wifi:set({
-      icon = {
-        string = connected and icons.wifi.connected or icons.wifi.disconnected,
-        color = connected and colors.white or colors.red,
-      },
-    })
+  if wifi_pending then return end
+  wifi_pending = true
+  sbar.delay(2, function()
+    wifi_pending = false  -- 在查之前清：查的途中再来的事件要另排一次，不然会丢掉这次之后的变化
+    sbar.exec("ipconfig getifaddr en0", function(ip)
+      local connected = not (ip == "")
+      if connected == wifi_connected then return end
+      wifi_connected = connected
+      wifi:set({
+        icon = {
+          string = connected and icons.wifi.connected or icons.wifi.disconnected,
+          color = connected and colors.white or colors.red,
+        },
+      })
+    end)
   end)
 end)
 

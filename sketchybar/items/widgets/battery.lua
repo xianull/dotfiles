@@ -83,11 +83,13 @@ battery:subscribe({"routine", "power_source_change", "system_woke"}, function()
   end)
 end)
 
+-- 弹窗开没开记在 Lua 里：query() 在 sketchybar 忙时可能不带 popup 字段
+local popup_open = false
 battery:subscribe("mouse.clicked", function(env)
-  local drawing = battery:query().popup.drawing
-  battery:set( { popup = { drawing = "toggle" } })
+  popup_open = not popup_open
+  battery:set({ popup = { drawing = popup_open } })
 
-  if drawing == "off" then
+  if popup_open then
     sbar.exec("pmset -g batt", function(batt_info)
       batt_info = coerce.text(batt_info)
       local found, _, remaining = batt_info:find(" (%d+:%d+) remaining")

@@ -1,7 +1,8 @@
 #!/bin/bash
 # Multi-source media info scraper.
-# Output: STATE|APP|TITLE|ARTIST  (single line)
+# Output: STATE|APP|TITLE|ARTIST[|POS_MS]  (single line)
 # STATE: playing | paused | stopped
+# POS_MS：Music / Spotify 顺手带回的播放位置（毫秒，整数免得小数点随区域设置变成逗号），歌词拿它对时
 #
 # Sidecar/AirPlay can make nowplaying-cli and Apple Events hang. Only one
 # instance may run, and each query is hard-killed after a few seconds.
@@ -56,8 +57,10 @@ tell application "Spotify"
       if s is "playing" or s is "paused" then
         set t to name of current track
         set a to artist of current track
-        return s & "|Spotify|" & t & "|" & a
+        set p to ((player position) * 1000) div 1
+        return s & "|Spotify|" & t & "|" & a & "|" & p
       end if
+      return "stopped"
     end try
   end if
   return ""
@@ -75,8 +78,10 @@ tell application "Music"
       if s is "playing" or s is "paused" then
         set t to name of current track
         set a to artist of current track
-        return s & "|Music|" & t & "|" & a
+        set p to ((player position) * 1000) div 1
+        return s & "|Music|" & t & "|" & a & "|" & p
       end if
+      return "stopped"
     end try
   end if
   return ""
@@ -103,30 +108,27 @@ get_npc() {
 }
 
 # Query cheapest-first and stop as soon as something is playing.
-# nowplaying-cli is ~110ms even when it returns nulls; skip it if Music/Spotify
-# already reports playing.
 sp=$(get_spotify)
-if [ -n "$sp" ] && [ "${sp%%|*}" = "playing" ]; then
+if [ "${sp%%|*}" = "playing" ]; then
   echo "$sp"
   exit 0
 fi
 mu=$(get_music)
-if [ -n "$mu" ] && [ "${mu%%|*}" = "playing" ]; then
+if [ "${mu%%|*}" = "playing" ]; then
   echo "$mu"
   exit 0
 fi
+# Music / Spotify 都没在放：再问 nowplaying-cli（浏览器等别的来源，~110ms）。别的来源在放就优先显示它；
+# 现在是播放状态事件触发 + 45 秒兜底，暂停时多问这一次不贵
 np=$(get_npc)
-if [ -n "$np" ] && [ "${np%%|*}" = "playing" ]; then
+if [ "${np%%|*}" = "playing" ]; then
   echo "$np"
   exit 0
 fi
-
-# Fall back to any non-empty (paused)
 for s in "$sp" "$mu" "$np"; do
-  if [ -n "$s" ]; then
+  if [ "${s%%|*}" = "paused" ]; then
     echo "$s"
     exit 0
   fi
 done
-
 echo "stopped|||"

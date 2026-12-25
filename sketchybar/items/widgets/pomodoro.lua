@@ -82,15 +82,14 @@ local state = {
   task_title = nil,
 }
 
--- Toggle Do Not Disturb mode via Shortcuts
+-- Toggle Do Not Disturb mode via Shortcuts。交给 dnd_sync.sh 串行执行：
+-- 快速暂停又继续时两次 shortcuts 并发、后发先至，会停在相反的状态
+local DND_SYNC = os.getenv("HOME") .. "/dotfiles/sketchybar/helpers/dnd_sync.sh"
 local function set_dnd(enabled)
   if state.dnd_enabled == enabled then return end
-
-  -- Use "DND On" or "DND Off" shortcut
-  local shortcut = enabled and "DND On" or "DND Off"
-  sbar.exec("shortcuts run '" .. shortcut .. "' 2>/dev/null &", function()
-    state.dnd_enabled = enabled
-  end)
+  -- 先记下再跑：等回调再记的话，同一事件里连着两次调用都会去跑 shortcuts（一次将近一秒）
+  state.dnd_enabled = enabled
+  sbar.exec(string.format("%q %d >/dev/null 2>&1 &", DND_SYNC, enabled and 1 or 0))
 end
 
 -- Format time as MM:SS
@@ -198,10 +197,11 @@ end
 --   add:     time, then label/main, then ring
 -- Progress bars removed — circular ring image instead.
 local RING_SCRIPT = os.getenv("HOME") .. "/dotfiles/sketchybar/helpers/focus_ring.py"
-local RING_PNG = "/tmp/sbar_focus_ring.png"
-local last_ring_key = ""
-local last_ring_ts = 0
+-- focus_ring.py 出 44px 图，0.5 倍 = 22pt，Retina 上 1:1 不糊（原来 28px 放大到 22pt 是糊的）
+local RING_SCALE = 0.5
+local last_ring = ""
 local last_freq = 1  -- time item 创建时的 update_freq
+local last_color, last_tag, time_shown
 -- 方案可选：空闲时不显示 25:00，只留圆环（zen 开）
 local hide_idle_time = (settings.pomodoro or {}).hide_idle_time
 
@@ -219,6 +219,9 @@ M.time = sbar.add("item", "widgets.pomodoro.time", {
     padding_right = 10,
   },
   update_freq = 1,
+  -- bar 被 shift+alt+space 藏起来时也要走秒：默认 when_shown 会停 routine，到点没人结算，
+  -- 不提醒、不进休息，等 bar 再出来才结，日记时长还会把藏着的时间算进去
+  updates = "on",
 })
 
 -- Mode chip (Mind / Break only — task title lives in todos popup)
@@ -249,10 +252,6 @@ M.ring = sbar.add("item", "widgets.pomodoro.ring", {
   background = {
     color = colors.transparent,
     height = 24,
-    image = {
-      string = RING_PNG,
-      scale = 0.78,
-    },
   },
 })
 
@@ -266,108 +265,69 @@ M.bracket = sbar.add("bracket", "widgets.pomodoro.bracket", {
   popup = { align = "center", height = 24 },
 })
 
--- 色板：运行蓝 · 休息绿 · 长休青 · 末段红 · 空闲灰（贴 Anu / 系统强调）
-local function color_hex(mode_running, is_break, is_long, mode, progress)
-  if not mode_running then return "8E8E93" end
-  if is_break then
-    return is_long and "64D2FF" or "30D158"
-  end
-  if mode == "mindfulness" then return "5B8DEF" end
+-- 色板跟主题走（gruvbox / wallpaper 等）：工作蓝 · 末段橙红 · 休息绿 · 长休青 · 暂停/空闲灰。
+-- 圆环和文字同一个颜色（原来圆环写死系统蓝，换主题后和数字不是一个蓝）
+local function phase_color(progress)
+  if not state.is_running then return colors.grey end
+  if state.is_break then return state.is_long_break and colors.cyan or colors.green end
+  if state.mode == "mindfulness" then return colors.blue end
   -- 剩余越少越偏红（分阶，避免一秒跳色）
-  if progress < 0.12 then return "FF453A" end
-  if progress < 0.28 then return "FF9F0A" end
-  return "0A84FF"
+  if progress < 0.12 then return colors.red end
+  if progress < 0.28 then return colors.orange end
+  return colors.blue
 end
 
-local function update_ring(percent, hex)
-  -- 量化到 2% + 同色 2s 内不重绘，减少每秒 PNG 抖动
-  local pct_q = math.floor((percent or 0) / 2 + 0.5) * 2
-  if pct_q > 100 then pct_q = 100 end
-  local now = os.time()
-  local key = string.format("%d_%s", pct_q, hex)
-  if key == last_ring_key then return end
-  if last_ring_key ~= "" and hex == (last_ring_key:match("_(.+)$") or "") then
-    local prev = tonumber(last_ring_key:match("^(%d+)") or "-1") or -1
-    if math.abs(pct_q - prev) < 2 and (now - last_ring_ts) < 2 then
-      return
-    end
+-- 每个 (进度 2% 一档, 颜色) 只渲染一次，存在 /tmp 里复用：之后整段番茄都不再起 python，
+-- 也不会边写同一个 PNG 边被 bar 读到半张
+local function update_ring(percent, color)
+  local pct = math.min(100, math.floor(percent / 2 + 0.5) * 2)
+  local hex = string.format("%06X", color % 0x1000000)
+  local png = string.format("/tmp/sbar_ring_%d_%s.png", pct, hex)
+  if png == last_ring then return end
+  last_ring = png
+  local function show()
+    M.ring:set({ background = { image = { string = png, scale = RING_SCALE } } })
   end
-  last_ring_key = key
-  last_ring_ts = now
-  local cmd = string.format(
-    [[export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"; python3 %q %s %s %q 2>/dev/null]],
-    RING_SCRIPT,
-    tostring(pct_q),
-    hex,
-    RING_PNG
-  )
-  sbar.exec(cmd, function()
-    M.ring:set({
-      background = {
-        image = {
-          string = RING_PNG,
-          scale = 0.78,
-        },
-      },
-    })
-  end)
+  local f = io.open(png, "r")
+  if f then
+    f:close()
+    return show()
+  end
+  sbar.exec(string.format(
+    [[export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"; python3 %q %d %s %q 2>/dev/null]],
+    RING_SCRIPT, pct, hex, png
+  ), show)
 end
 
--- Update the display
 local function update_display()
   local total = state.total_seconds > 0 and state.total_seconds or work_duration
-  local progress = state.remaining_seconds / total
-  if progress < 0 then progress = 0 end
-  if progress > 1 then progress = 1 end
-  -- ring fill = elapsed portion
-  local percent = (1 - progress) * 100
-  local label_color
+  local progress = math.max(0, math.min(1, state.remaining_seconds / total))
+  local color = phase_color(progress)
+  update_ring((1 - progress) * 100, color) -- ring fill = elapsed portion
 
-  if not state.is_running then
-    label_color = colors.grey
-  elseif state.is_break then
-    label_color = state.is_long_break and colors.blue or colors.green
-  elseif state.mode == "mindfulness" then
-    label_color = colors.blue or colors.white
+  -- Only mode chip on the bar (no task title — see todos right-click popup); ‖ = paused
+  local tag = state.is_break and "休"
+    or state.mode == "mindfulness" and "念"
+    or (not state.is_running and state.mode ~= "idle") and "‖"
+    or ""
+  local show_time = not (hide_idle_time and state.mode == "idle")
+  local text = format_time(math.max(0, state.remaining_seconds))
+
+  if color == last_color and tag == last_tag and show_time == time_shown then
+    -- 平时每秒只改数字
+    M.time:set({ label = { string = text } })
   else
-    -- 工作：蓝；末段橙/红
-    if progress < 0.12 then
-      label_color = colors.red
-    elseif progress < 0.28 then
-      label_color = colors.orange or colors.yellow or colors.white
-    else
-      label_color = colors.blue or colors.white
+    -- 换阶段 / 变色 / 显隐时才动画：颜色渐变，从隐藏出现时淡入
+    if show_time and not time_shown then
+      M.time:set({ label = { drawing = true, string = text, color = colors.with_alpha(color, 0) } })
     end
+    sbar.animate("tanh", 10, function()
+      M.pomodoro:set({ label = { string = tag, drawing = tag ~= "", color = color } })
+      M.time:set({ label = { string = text, color = color, drawing = show_time } })
+    end)
+    last_color, last_tag, time_shown = color, tag, show_time
   end
 
-  -- Only mode chip on the bar (no task title — see todos right-click popup)
-  local tag = ""
-  local show_tag = false
-  if state.is_break then
-    tag, show_tag = "休", true
-  elseif state.mode == "mindfulness" then
-    tag, show_tag = "念", true
-  elseif not state.is_running and state.mode ~= "idle" then
-    tag, show_tag = "‖", true -- paused marker
-  end
-
-  local hex = color_hex(state.is_running, state.is_break, state.is_long_break, state.mode, progress)
-  update_ring(percent, hex)
-
-  M.pomodoro:set({
-    label = {
-      string = tag,
-      drawing = show_tag,
-      color = label_color,
-    },
-  })
-  M.time:set({
-    label = {
-      string = format_time(math.max(0, state.remaining_seconds)),
-      color = label_color,
-      drawing = not (hide_idle_time and state.mode == "idle"),
-    },
-  })
   -- 只有在走秒时才每秒唤醒一次 Lua；空闲 / 暂停时不轮询
   local freq = state.is_running and 1 or 0
   if freq ~= last_freq then
@@ -390,7 +350,7 @@ local function ctl(args, after)
     if not apply_focus_json(out) then pull_focus_state() end
     sync_dnd()
     update_display()
-    if after then after() end
+    if after then after(out) end
   end)
 end
 
@@ -420,7 +380,10 @@ local function tick()
     state.remaining_seconds = math.max(0, state.remaining_seconds - 1)
   end
   if state.remaining_seconds <= 0 then
-    ctl("phase-complete", notify_phase)
+    -- --if-due：Obsidian 的 xianull-home 也会兜底结算（bar 没在跑时），谁先到谁结；后到的拿回 noop，不再提醒一遍
+    ctl("phase-complete --if-due", function(out)
+      if not (type(out) == "table" and out.next == "noop") then notify_phase() end
+    end)
   end
   update_display()
 end
@@ -433,8 +396,8 @@ local function on_focus_sync()
   sync_dnd()
   update_display()
 end
+-- 只挂在一个 item 上：原来 time 和 pomodoro 都订，每次同步读两遍文件、DND 跑两遍
 M.time:subscribe("focus_sync", on_focus_sync)
-M.pomodoro:subscribe("focus_sync", on_focus_sync)
 
 -- Popup items
 local popup_width = 150
@@ -450,7 +413,7 @@ M.status = sbar.add("item", "widgets.pomodoro.status", {
     padding_right = 0,
   },
   label = {
-    string = "Paused",
+    string = "空闲",
     font = { family = settings.font.text, size = 13.0 },
     color = colors.grey,
     padding_left = 4,
@@ -463,7 +426,7 @@ M.status = sbar.add("item", "widgets.pomodoro.status", {
 sbar.add("item", {
   position = "popup." .. M.bracket.name,
   icon = { drawing = false },
-  label = { string = "Work", color = colors.orange, font = { size = 11.0 }, padding_left = 8 },
+  label = { string = "专注时长", color = colors.blue, font = { size = 11.0 }, padding_left = 8 },
   width = popup_width,
 })
 
@@ -475,13 +438,13 @@ for _, mins in ipairs(work_times) do
     position = "popup." .. M.bracket.name,
     icon = {
       string = is_selected and "●" or "○",
-      color = colors.orange,
+      color = colors.blue,
       font = { size = 9.0 },
       padding_left = 12,
       padding_right = 0,
     },
     label = {
-      string = mins .. " min",
+      string = mins .. " 分钟",
       font = { size = 13.0 },
       color = is_selected and colors.white or colors.grey,
       padding_left = 4,
@@ -510,7 +473,7 @@ end
 sbar.add("item", {
   position = "popup." .. M.bracket.name,
   icon = { drawing = false },
-  label = { string = "Break", color = colors.green, font = { size = 11.0 }, padding_left = 8 },
+  label = { string = "休息时长", color = colors.green, font = { size = 11.0 }, padding_left = 8 },
   width = popup_width,
 })
 
@@ -528,7 +491,7 @@ for _, mins in ipairs(break_times) do
       padding_right = 0,
     },
     label = {
-      string = mins .. " min",
+      string = mins .. " 分钟",
       font = { size = 13.0 },
       color = is_selected and colors.white or colors.grey,
       padding_left = 4,
@@ -558,7 +521,7 @@ sbar.add("item", "widgets.pomodoro.skip", {
   position = "popup." .. M.bracket.name,
   icon = { drawing = false },
   label = {
-    string = "Skip",
+    string = "跳过",
     color = colors.yellow,
     font = { size = 13.0 },
     padding_left = 12,
@@ -570,12 +533,12 @@ sbar.add("item", "widgets.pomodoro.skip", {
   M.bracket:set({ popup = { drawing = false } })
 end)
 
--- Reset option at bottom
+-- 结束：结算并写日记（同 Home 看板的「结束」）
 sbar.add("item", "widgets.pomodoro.reset", {
   position = "popup." .. M.bracket.name,
   icon = { drawing = false },
   label = {
-    string = "Reset",
+    string = "结束",
     color = colors.red,
     font = { size = 13.0 },
     padding_left = 12,
@@ -603,30 +566,23 @@ end
 -- Click handler shared by icon, cells, and time
 local function handle_click(env)
   if env.BUTTON == "right" then
-    -- Update status row
-    local status_text, status_icon, status_color
-    if not state.is_running then
-      status_text = "Paused"
-      status_icon = icons.pomodoro.paused
-      status_color = colors.grey
-    elseif state.is_long_break then
-      status_text = "Long Break"
-      status_icon = icons.pomodoro["break"]
-      status_color = colors.blue
-    elseif state.is_break then
-      status_text = "On Break"
-      status_icon = icons.pomodoro["break"]
-      status_color = colors.green
-    else
-      status_text = "Working"
-      status_icon = icons.pomodoro.work
-      status_color = colors.orange
-    end
+    -- 状态行颜色和 bar 上的数字一致
+    local status = state.mode == "idle" and "空闲"
+      or not state.is_running and "已暂停"
+      or state.is_long_break and "长休息"
+      or state.is_break and "休息中"
+      or state.mode == "mindfulness" and "正念中"
+      or "专注中"
+    local icon = state.is_break and icons.pomodoro["break"]
+      or state.is_running and icons.pomodoro.work
+      or icons.pomodoro.paused
+    local color = last_color or colors.grey
     M.status:set({
-      icon = { string = status_icon, color = status_color },
+      icon = { string = icon, color = color },
       label = {
-        string = status_text .. "  " .. session_dots(),
-        color = status_color,
+        -- 轮次圆点只对纯番茄有意义
+        string = status .. (state.mode == "pomodoro" and "  " .. session_dots() or ""),
+        color = color,
       },
     })
     M.bracket:set({ popup = { drawing = "toggle" } })

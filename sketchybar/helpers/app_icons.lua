@@ -320,6 +320,8 @@ return {
 	["飞书"] = ":dingtalk:",
 	["Ghostty"] = ":terminal:",
 	["Otty"] = ":iterm:",
+	["Rex"] = ":warp:",
+	["Rex Beta"] = ":warp:",
 	["Clash Verge"] = ":quantumult_x:",
 	["Clash Verge Rev"] = ":quantumult_x:",
 }

@@ -4,16 +4,17 @@
 package.cpath = package.cpath .. ";/Users/" .. os.getenv("USER") .. "/.local/share/sketchybar_lua/?.so"
 
 -- Sidecar reconnect can restart the bar. Full `make` is synchronous and
--- `swiftc` for cpu_temp can stall sketchybarrc with 0 items on screen.
+-- `swiftc` can stall sketchybarrc with 0 items on screen: only build when a binary is missing.
 -- Resolve from CONFIG_DIR: brew services often start with cwd != config.
+-- （cpu_load / network_load / cpu_temp 已并进 sys_load，不再单独编译）
 local root = os.getenv("CONFIG_DIR")
   or ((os.getenv("HOME") or "") .. "/.config/sketchybar")
 local bins = {
-  root .. "/helpers/event_providers/cpu_load/bin/cpu_load",
-  root .. "/helpers/event_providers/network_load/bin/network_load",
+  root .. "/helpers/event_providers/sys_load/bin/sys_load",
   root .. "/helpers/menus/bin/menus",
-  root .. "/helpers/cpu_temp/bin/cpu_temp",
   root .. "/helpers/wallpaper_color/bin/wallpaper_color",
+  root .. "/helpers/bt_battery/bin/bt_battery",
+  root .. "/helpers/viz_overlay/bin/viz_overlay",
 }
 local missing = false
 for i = 1, #bins do
