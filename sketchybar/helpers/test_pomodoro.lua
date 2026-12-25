@@ -11,6 +11,7 @@ os.time = function(t) if t then return real_time(t) end return NOW end
 package.preload["icons"] = function() return { pomodoro = { paused = "P", work = "W", ["break"] = "B" } } end
 package.preload["colors"] = function() return setmetatable({ with_alpha = function(c) return c end }, { __index = function() return 0 end }) end
 package.preload["settings"] = function() return { font = { numbers = "x", text = "x" }, paddings = 1 } end
+package.preload["helpers.popup"] = function() return { GAP = 8, INSET = 12, ROW = {}, gap = function() end, divider = function() end } end
 package.preload["helpers.obsidian_vault"] = function() return { path = function() return vault end } end
 local items, execs, subs = {}, {}, {}
 local function mk(name)

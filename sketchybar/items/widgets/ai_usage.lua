@@ -1,5 +1,6 @@
 local colors = require("colors")
 local settings = require("settings")
+local popup = require("helpers.popup")
 local coerce = require("helpers.coerce")
 
 local HOME = os.getenv("HOME") or ""
@@ -599,9 +600,10 @@ local bracket = sbar.add("bracket", "widgets.ai_usage.bracket", members, {
   },
   popup = {
     align = "center",
-    height = 24,
+    height = popup.GAP,
   },
 })
+popup.gap(bracket.name)
 
 -- 设置页（对应 CodexBar 设置里的 Providers 一栏）：右键用量胶囊，或苹果菜单右键 → AI 用量。
 -- 点一下开 / 关一家订阅 → 改写 ai_usage.conf → 稍等一下重启 SketchyBar。
@@ -635,8 +637,9 @@ end
 
 local settings_header = sbar.add("item", "widgets.ai_usage.set.header", {
   position = "popup." .. bracket.name,
-  icon = { string = "AI 用量", color = colors.white, font = { size = 13.0 }, padding_left = 12 },
-  label = { string = "点击开关 · 自动重载", color = colors.grey, font = { size = 11.0 }, padding_right = 12 },
+  background = popup.ROW,
+  icon = { string = "AI 用量", color = colors.white, font = { size = 13.0 }, padding_left = popup.INSET },
+  label = { string = "点击开关 · 自动重载", color = colors.grey, font = { size = 11.0 }, padding_left = 16, padding_right = popup.INSET },
 })
 settings_header:subscribe("mouse.clicked", function()
   bracket:set({ popup = { drawing = false } })
@@ -667,11 +670,12 @@ for _, id in ipairs(CATALOG) do
   local on = enabled[id]
   local row = sbar.add("item", "widgets.ai_usage.set." .. id, {
     position = "popup." .. bracket.name,
+    background = popup.ROW,
     icon = {
       string = on and "●" or "○",
       color = on and colors.green or colors.grey,
       font = { size = 9.0 },
-      padding_left = 12,
+      padding_left = popup.INSET,
       padding_right = 0,
     },
     label = {
@@ -679,7 +683,7 @@ for _, id in ipairs(CATALOG) do
       color = on and colors.white or colors.grey,
       font = { size = 13.0 },
       padding_left = 6,
-      padding_right = 12,
+      padding_right = popup.INSET,
     },
   })
   row:subscribe("mouse.clicked", function()
@@ -701,6 +705,7 @@ for _, id in ipairs(CATALOG) do
     end
   end)
 end
+popup.gap(bracket.name)
 
 open_settings = function()
   for other in pairs(items) do

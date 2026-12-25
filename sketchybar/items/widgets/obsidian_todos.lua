@@ -1,6 +1,7 @@
 local icons = require("icons")
 local colors = require("colors")
 local settings = require("settings")
+local popup = require("helpers.popup")
 local coerce = require("helpers.coerce")
 
 local M = {}
@@ -57,7 +58,7 @@ M.todo = sbar.add("item", "widgets.obsidian_todos", {
   update_freq = 60,
   popup = {
     align = "center",
-    height = 30,
+    height = popup.GAP,
   },
 })
 
@@ -68,6 +69,7 @@ M.bracket = sbar.add("bracket", "widgets.obsidian_todos.bracket", {
 })
 
 local POP = "popup." .. M.todo.name
+popup.gap(M.todo.name)
 
 -- Current focus session (shown only when active)
 local cap = settings.capsule or {}
@@ -78,7 +80,7 @@ M.focus_row = sbar.add("item", "widgets.obsidian_todos.focus", {
     string = "▶",
     font = { size = 11.0 },
     color = colors.blue or colors.white,
-    padding_left = 12,
+    padding_left = popup.INSET,
     padding_right = 6,
     width = 18,
   },
@@ -86,7 +88,7 @@ M.focus_row = sbar.add("item", "widgets.obsidian_todos.focus", {
     string = "",
     font = { family = settings.font.text, size = 12.0 },
     color = colors.blue or colors.white,
-    padding_right = 12,
+    padding_right = popup.INSET,
     max_chars = 40,
   },
   width = POPUP_WIDTH,
@@ -99,13 +101,14 @@ M.focus_row = sbar.add("item", "widgets.obsidian_todos.focus", {
 
 M.header = sbar.add("item", "widgets.obsidian_todos.header", {
   position = POP,
+  background = popup.ROW,
   icon = { drawing = false },
   label = {
     string = "今日待办",
     font = { family = settings.font.text, size = 11.0 },
     color = colors.grey,
-    padding_left = 12,
-    padding_right = 12,
+    padding_left = popup.INSET,
+    padding_right = popup.INSET,
   },
   width = POPUP_WIDTH,
 })
@@ -113,13 +116,14 @@ M.header = sbar.add("item", "widgets.obsidian_todos.header", {
 for i = 1, MAX_ITEMS do
   local item = sbar.add("item", "widgets.obsidian_todos.item." .. i, {
     position = POP,
+    background = popup.ROW,
     drawing = false,
     -- status glyph only (time goes into label to avoid overlap)
     icon = {
       string = "•",
       font = { size = 10.0 },
       color = colors.grey,
-      padding_left = 12,
+      padding_left = popup.INSET,
       padding_right = 8,
       width = 16,
       align = "center",
@@ -129,7 +133,7 @@ for i = 1, MAX_ITEMS do
       font = { family = settings.font.text, size = 12.0 },
       color = colors.white,
       padding_left = 0,
-      padding_right = 12,
+      padding_right = popup.INSET,
       max_chars = 42,
       align = "left",
     },
@@ -143,18 +147,21 @@ for i = 1, MAX_ITEMS do
   end)
 end
 
+popup.divider(M.todo.name, POPUP_WIDTH)
 M.footer = sbar.add("item", "widgets.obsidian_todos.footer", {
   position = POP,
+  background = popup.ROW,
   icon = { drawing = false },
   label = {
     string = "打开主页 ↗",
     font = { family = settings.font.text, size = 12.0 },
     color = colors.blue or colors.grey,
-    padding_left = 12,
-    padding_right = 12,
+    padding_left = popup.INSET,
+    padding_right = popup.INSET,
   },
   width = POPUP_WIDTH,
 })
+popup.gap(M.todo.name)
 M.footer:subscribe("mouse.clicked", function()
   open_note(nil)
   popup_open = false

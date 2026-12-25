@@ -1,10 +1,11 @@
 local icons = require("icons")
 local colors = require("colors")
 local settings = require("settings")
+local popup = require("helpers.popup")
 local island = require("items.widgets.sys_island")
 local sysmon = require("helpers.sysmon")
 
-local popup_width = 200
+local popup_width = 220
 
 local wifi_up = sbar.add("item", "widgets.wifi1", {
   position = "right",
@@ -95,34 +96,37 @@ local wifi_bracket = sbar.add("bracket", "widgets.cpu_wifi.bracket", {
     corner_radius = cap.corner_radius or 12,
     height = cap.height or 30,
   },
-  popup = { align = "center", height = 24 }
+  popup = { align = "center", height = popup.GAP }
 })
+popup.gap(wifi_bracket.name)
 
 local ssid = sbar.add("item", {
   position = "popup." .. wifi_bracket.name,
+  background = popup.ROW,
   icon = {
     font = { size = 14 },
     string = icons.wifi.router,
-    padding_left = 8,
+    padding_left = popup.INSET,
   },
   width = popup_width,
   label = {
     font = { size = 13 },
     max_chars = 18,
     string = "...",
-    padding_right = 8,
+    padding_right = popup.INSET,
   },
 })
 
 local hostname = sbar.add("item", {
   position = "popup." .. wifi_bracket.name,
+  background = popup.ROW,
   icon = {
     align = "left",
     string = "主机名",
     color = colors.grey,
     font = { size = 11.0 },
     width = popup_width / 2,
-    padding_left = 8,
+    padding_left = popup.INSET,
   },
   label = {
     max_chars = 20,
@@ -130,66 +134,71 @@ local hostname = sbar.add("item", {
     width = popup_width / 2,
     align = "right",
     font = { size = 11.0 },
-    padding_right = 8,
+    padding_right = popup.INSET,
   },
 })
 
 local ip = sbar.add("item", {
   position = "popup." .. wifi_bracket.name,
+  background = popup.ROW,
   icon = {
     align = "left",
     string = "IP",
     color = colors.grey,
     font = { size = 11.0 },
     width = popup_width / 2,
-    padding_left = 8,
+    padding_left = popup.INSET,
   },
   label = {
     string = "...",
     width = popup_width / 2,
     align = "right",
     font = { size = 11.0 },
-    padding_right = 8,
+    padding_right = popup.INSET,
   },
 })
 
 local mask = sbar.add("item", {
   position = "popup." .. wifi_bracket.name,
+  background = popup.ROW,
   icon = {
     align = "left",
     string = "子网掩码",
     color = colors.grey,
     font = { size = 11.0 },
     width = popup_width / 2,
-    padding_left = 8,
+    padding_left = popup.INSET,
   },
   label = {
     string = "...",
     width = popup_width / 2,
     align = "right",
     font = { size = 11.0 },
-    padding_right = 8,
+    padding_right = popup.INSET,
   },
 })
 
 local router = sbar.add("item", {
   position = "popup." .. wifi_bracket.name,
+  background = popup.ROW,
   icon = {
     align = "left",
     string = "路由器",
     color = colors.grey,
     font = { size = 11.0 },
     width = popup_width / 2,
-    padding_left = 8,
+    padding_left = popup.INSET,
   },
   label = {
     string = "...",
     width = popup_width / 2,
     align = "right",
     font = { size = 11.0 },
-    padding_right = 8,
+    padding_right = popup.INSET,
   },
 })
+
+popup.gap(wifi_bracket.name)
 
 sbar.add("item", "widgets.cpu_wifi.padding", { position = "right", width = settings.group_paddings })
 

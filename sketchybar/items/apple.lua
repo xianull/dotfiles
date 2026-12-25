@@ -1,6 +1,8 @@
 local colors = require("colors")
 local icons = require("icons")
 local settings = require("settings")
+local popup = require("helpers.popup")
+local MENU_W = 200
 local color_schemes = require("helpers.color_schemes")
 
 -- 重启走 launchd（和 sbar-layout、ai_usage 一样）：原地 --reload 会留下旧的 lua 进程，日志也跟着狂涨
@@ -26,8 +28,9 @@ local apple = sbar.add("item", "apple", {
 -- Bracket for apple (for popup support)
 local apple_bracket = sbar.add("bracket", { apple.name }, {
   background = { color = colors.transparent },
-  popup = { align = "left", height = 24 }
+  popup = { align = "left", height = popup.GAP }
 })
+popup.gap(apple_bracket.name)
 
 -- Padding item required because of bracket
 sbar.add("item", { width = 5 })
@@ -77,12 +80,15 @@ local show_light_mode = get_mode_preference()
 -- 方案（布局）：点一下轮换，等同于命令行 sbar-layout。配色在下面单独切
 local layout_row = sbar.add("item", "theme.layout", {
   position = "popup." .. apple_bracket.name,
-  icon = { string = "布局", color = colors.white, font = { size = 13.0 }, padding_left = 8 },
+  background = popup.ROW,
+  icon = { string = "布局", color = colors.white, font = { size = 13.0 }, width = MENU_W / 2, align = "left", padding_left = popup.INSET },
   label = {
     string = require("helpers.layout").name .. "  ⇄",
     color = colors.grey,
     font = { size = 11.0 },
-    padding_right = 8,
+    width = MENU_W / 2,
+    align = "right",
+    padding_right = popup.INSET,
   },
 })
 layout_row:subscribe("mouse.clicked", function()
@@ -93,12 +99,15 @@ end)
 -- AI 用量：哪些订阅显示在栏上（设置页由 items/widgets/ai_usage.lua 提供，这里只负责打开它）
 local ai_usage_row = sbar.add("item", "theme.ai_usage", {
   position = "popup." .. apple_bracket.name,
-  icon = { string = "AI 用量", color = colors.white, font = { size = 13.0 }, padding_left = 8 },
+  background = popup.ROW,
+  icon = { string = "AI 用量", color = colors.white, font = { size = 13.0 }, width = MENU_W / 2, align = "left", padding_left = popup.INSET },
   label = {
     string = "设置  ⚙",
     color = colors.grey,
     font = { size = 11.0 },
-    padding_right = 8,
+    width = MENU_W / 2,
+    align = "right",
+    padding_right = popup.INSET,
   },
 })
 ai_usage_row:subscribe("mouse.clicked", function()
@@ -106,46 +115,37 @@ ai_usage_row:subscribe("mouse.clicked", function()
   sbar.exec("sketchybar --trigger ai_usage_settings")
 end)
 
--- Popup header with mode toggle
-local header = sbar.add("item", "theme.header", {
-  position = "popup." .. apple_bracket.name,
-  icon = { string = "主题", color = colors.white, font = { size = 13.0 }, padding_left = 8 },
-  label = { drawing = false },
-})
-
 -- Mode toggle button
 local mode_toggle = sbar.add("item", "theme.mode_toggle", {
   position = "popup." .. apple_bracket.name,
+  background = popup.ROW,
   icon = {
-    string = show_light_mode and "浅色" or "深色",
-    color = show_light_mode and colors.yellow or colors.blue,
+    string = "主题",
+    color = colors.white,
     font = { size = 13.0 },
-    padding_left = 8,
+    width = MENU_W / 2, align = "left", padding_left = popup.INSET,
   },
   label = {
-    string = "切换",
+    string = (show_light_mode and "浅色" or "深色") .. "  ⇄",
     color = colors.grey,
     font = { size = 11.0 },
-    padding_right = 8,
+    width = MENU_W / 2,
+    align = "right",
+    padding_right = popup.INSET,
   },
 })
 
--- Divider
-sbar.add("item", "theme.divider", {
-  position = "popup." .. apple_bracket.name,
-  icon = { drawing = false },
-  label = { drawing = false },
-  background = { color = colors.with_alpha(colors.grey, 0.2), height = 1 },
-})
+popup.divider(apple_bracket.name, MENU_W)
 
 -- Wallpaper：跟壁纸顶部取色（深浅也跟壁纸走，所以亮 / 暗模式下都显示）
 local wallpaper_row = sbar.add("item", "theme.wallpaper", {
   position = "popup." .. apple_bracket.name,
+  background = popup.ROW,
   icon = {
     string = current_scheme == "wallpaper" and "●" or "○",
     color = colors.yellow,
     font = { size = 9.0 },
-    padding_left = 10,
+    padding_left = popup.INSET,
     padding_right = 0,
   },
   label = {
@@ -182,11 +182,12 @@ local function create_theme_item(key, current)
   local is_selected = (key == current)
   local item = sbar.add("item", "theme.row." .. key, {
     position = "popup." .. apple_bracket.name,
+    background = popup.ROW,
     icon = {
       string = is_selected and "●" or "○",
       color = scheme.light and scheme.orange or scheme.blue,
       font = { size = 9.0 },
-      padding_left = 10,
+      padding_left = popup.INSET,
       padding_right = 0,
     },
     label = {
@@ -210,6 +211,7 @@ local function build_theme_rows()
   for _, key in ipairs(show_light_mode and light_themes or dark_themes) do
     create_theme_item(key, current)
   end
+  popup.gap(apple_bracket.name, "theme.row.gap") -- 主题行是后加的，底部留白跟着它们一起建、一起删
 end
 
 -- Mode toggle click handler：弹窗开着就换成另一组
@@ -218,10 +220,7 @@ mode_toggle:subscribe("mouse.clicked", function()
   save_mode_preference(show_light_mode)
 
   mode_toggle:set({
-    icon = {
-      string = show_light_mode and "浅色" or "深色",
-      color = show_light_mode and colors.yellow or colors.blue,
-    },
+    label = { string = (show_light_mode and "浅色" or "深色") .. "  ⇄" },
   })
 
   if theme_rows then

@@ -1,6 +1,7 @@
 local icons = require("icons")
 local colors = require("colors")
 local settings = require("settings")
+local popup = require("helpers.popup")
 
 local M = {}
 
@@ -264,8 +265,9 @@ M.bracket = sbar.add("bracket", "widgets.pomodoro.bracket", {
   M.time.name,
 }, {
   background = { drawing = false },
-  popup = { align = "center", height = 24 },
+  popup = { align = "center", height = popup.GAP },
 })
+popup.gap(M.bracket.name)
 
 -- 色板跟主题走（gruvbox / wallpaper 等）：工作蓝 · 末段橙红 · 休息绿 · 长休青 · 暂停/空闲灰。
 -- 圆环和文字同一个颜色（原来圆环写死系统蓝，换主题后和数字不是一个蓝）
@@ -407,11 +409,12 @@ local popup_width = 150
 -- Status row
 M.status = sbar.add("item", "widgets.pomodoro.status", {
   position = "popup." .. M.bracket.name,
+  background = popup.ROW,
   icon = {
     string = icons.pomodoro.paused,
     color = colors.grey,
     font = { size = 14.0 },
-    padding_left = 8,
+    padding_left = popup.INSET,
     padding_right = 0,
   },
   label = {
@@ -424,11 +427,12 @@ M.status = sbar.add("item", "widgets.pomodoro.status", {
   width = popup_width,
 })
 
--- Divider
+popup.divider(M.bracket.name, popup_width)
 sbar.add("item", {
   position = "popup." .. M.bracket.name,
+  background = popup.ROW,
   icon = { drawing = false },
-  label = { string = "专注时长", color = colors.blue, font = { size = 11.0 }, padding_left = 8 },
+  label = { string = "专注时长", color = colors.grey, font = { size = 11.0 }, padding_left = popup.INSET },
   width = popup_width,
 })
 
@@ -438,11 +442,12 @@ for _, mins in ipairs(work_times) do
   local is_selected = (mins * 60 == work_duration)
   local item = sbar.add("item", "widgets.pomodoro.work." .. mins, {
     position = "popup." .. M.bracket.name,
+    background = popup.ROW,
     icon = {
       string = is_selected and "●" or "○",
       color = colors.blue,
       font = { size = 9.0 },
-      padding_left = 12,
+      padding_left = popup.INSET,
       padding_right = 0,
     },
     label = {
@@ -471,11 +476,12 @@ for _, mins in ipairs(work_times) do
   end)
 end
 
--- Divider
+popup.divider(M.bracket.name, popup_width)
 sbar.add("item", {
   position = "popup." .. M.bracket.name,
+  background = popup.ROW,
   icon = { drawing = false },
-  label = { string = "休息时长", color = colors.green, font = { size = 11.0 }, padding_left = 8 },
+  label = { string = "休息时长", color = colors.grey, font = { size = 11.0 }, padding_left = popup.INSET },
   width = popup_width,
 })
 
@@ -485,11 +491,12 @@ for _, mins in ipairs(break_times) do
   local is_selected = (mins * 60 == break_duration)
   local item = sbar.add("item", "widgets.pomodoro.break." .. mins, {
     position = "popup." .. M.bracket.name,
+    background = popup.ROW,
     icon = {
       string = is_selected and "●" or "○",
       color = colors.green,
       font = { size = 9.0 },
-      padding_left = 12,
+      padding_left = popup.INSET,
       padding_right = 0,
     },
     label = {
@@ -518,15 +525,17 @@ for _, mins in ipairs(break_times) do
   end)
 end
 
+popup.divider(M.bracket.name, popup_width)
 -- Skip option (jumps to next phase immediately)
 sbar.add("item", "widgets.pomodoro.skip", {
   position = "popup." .. M.bracket.name,
+  background = popup.ROW,
   icon = { drawing = false },
   label = {
     string = "跳过",
-    color = colors.yellow,
+    color = colors.white,
     font = { size = 13.0 },
-    padding_left = 12,
+    padding_left = popup.INSET,
   },
   width = popup_width,
 }):subscribe("mouse.clicked", function()
@@ -538,18 +547,21 @@ end)
 -- 结束：结算并写日记（同 Home 看板的「结束」）
 sbar.add("item", "widgets.pomodoro.reset", {
   position = "popup." .. M.bracket.name,
+  background = popup.ROW,
   icon = { drawing = false },
   label = {
     string = "结束",
     color = colors.red,
     font = { size = 13.0 },
-    padding_left = 12,
+    padding_left = popup.INSET,
   },
   width = popup_width,
 }):subscribe("mouse.clicked", function()
   ctl("stop --reason complete")
   M.bracket:set({ popup = { drawing = false } })
 end)
+
+popup.gap(M.bracket.name)
 
 -- Build the session dots string: "●●●○" with `done` filled out of N.
 local function session_dots()

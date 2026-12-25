@@ -1,6 +1,7 @@
 local icons = require("icons")
 local colors = require("colors")
 local settings = require("settings")
+local popup = require("helpers.popup")
 local coerce = require("helpers.coerce")
 
 local battery = sbar.add("item", "widgets.battery", {
@@ -13,27 +14,30 @@ local battery = sbar.add("item", "widgets.battery", {
   label = { font = { family = settings.font.numbers, size = 12.0 } },
   padding_right = 8,
   update_freq = 180,
-  popup = { align = "center", height = 24 }
+  popup = { align = "center", height = popup.GAP }
 })
+popup.gap(battery.name)
 
 local remaining_time = sbar.add("item", {
   position = "popup." .. battery.name,
+  background = popup.ROW,
   icon = {
     string = "剩余时间",
     color = colors.grey,
     font = { size = 11.0 },
     width = 80,
     align = "left",
-    padding_left = 8,
+    padding_left = popup.INSET,
   },
   label = {
     string = "...",
     width = 80,
     align = "right",
     font = { size = 11.0 },
-    padding_right = 8,
+    padding_right = popup.INSET,
   },
 })
+popup.gap(battery.name)
 
 
 battery:subscribe({"routine", "power_source_change", "system_woke"}, function()

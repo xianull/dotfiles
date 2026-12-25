@@ -21,7 +21,7 @@ end
 -- 只有 CPU 画曲线（extra.curve）：三条并排太占地方，内存变化又慢，看数字就够
 local curves = {}
 
--- cpu / gpu / memory 共用：：图标 + 曲线 + 数字，三者同一行、垂直居中（和温度、音量的数字在一条线上）
+-- cpu / gpu / memory 共用：图标 + 曲线 + 数字，三者同一行、垂直居中（和温度、音量的数字在一条线上）
 function M.graph(name, icon, extra)
   local props = {
     position = "right",

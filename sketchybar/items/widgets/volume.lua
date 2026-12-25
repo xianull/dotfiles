@@ -1,6 +1,7 @@
 local colors = require("colors")
 local icons = require("icons")
 local settings = require("settings")
+local popup = require("helpers.popup")
 local coerce = require("helpers.coerce")
 
 local SAS = "/opt/homebrew/bin/SwitchAudioSource"
@@ -9,7 +10,7 @@ local slider_width = 100
 local MAX_OUTPUTS = 8
 local MAX_INPUTS = 6
 local POPUP_W = 240
-local INSET = 6 -- 行高亮离弹窗边缘的距离
+local INSET = 5 -- 行高亮离弹窗边缘的距离，和 default.lua 的行 padding 一样，分隔线才对得齐
 local ICON_W = 28
 local ACCENT = colors.blue
 local SEL_BG = colors.with_alpha(ACCENT, 0.18)
@@ -186,12 +187,12 @@ local volume_icon = sbar.add("item", "widgets.volume_icon", {
   },
   popup = {
     align = "center",
-    -- 格高取 max(这个值, 行自身高度)：压到 8 让分隔线只占 8pt，其余行用透明背景撑高
-    height = 8,
+    height = popup.GAP,
   },
 })
 
 local POP = "popup." .. volume_icon.name
+popup.gap(volume_icon.name)
 
 -- 段标题：「输出 / 输入」放 icon（左），右侧 label 放音量百分比
 local function section(name, title)
@@ -219,22 +220,6 @@ local function section(name, title)
       padding_right = 8,
     },
     background = { drawing = true, color = colors.transparent, height = 22 },
-  })
-end
-
-local function separator(name)
-  return sbar.add("item", name, {
-    position = POP,
-    width = POPUP_W - 2 * INSET,
-    padding_left = INSET,
-    padding_right = INSET,
-    icon = { drawing = false },
-    label = { drawing = false },
-    background = {
-      drawing = true,
-      height = 1,
-      color = colors.with_alpha(colors.white, 0.08),
-    },
   })
 end
 
@@ -372,7 +357,7 @@ for i = 1, MAX_OUTPUTS do
   })
 end
 
-separator("widgets.volume.sep.1")
+popup.divider(volume_icon.name, POPUP_W - 2 * INSET)
 section("widgets.volume.in_header", "输入")
 
 local inputs = {}
@@ -381,7 +366,7 @@ for i = 1, MAX_INPUTS do
   bind_switch(inputs[i], "input")
 end
 
-separator("widgets.volume.sep.2")
+popup.divider(volume_icon.name, POPUP_W - 2 * INSET)
 
 local footer = device_row("widgets.volume.footer")
 footer.name = "settings"
@@ -390,6 +375,7 @@ footer.item:set({
   icon = { string = "􀍟", font = { size = 12.0 } },
   label = { string = "声音设置 ↗", color = colors.with_alpha(colors.white, 0.78) },
 })
+popup.gap(volume_icon.name)
 
 -- 弹窗开没开记在 Lua 里：query() 在 sketchybar 忙或弹窗为空时不带 popup 字段，一取就报错
 local popup_open = false
